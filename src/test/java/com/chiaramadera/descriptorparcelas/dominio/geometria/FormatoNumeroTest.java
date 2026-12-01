@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,8 +33,16 @@ class FormatoNumeroTest {
         assertThat(FormatoNumero.parse(texto)).isEqualByComparingTo(esperado);
     }
 
+    @Test
+    @Timeout(2)
+    void leeNumerosMuyLargosSinDesbordarLaPila() {
+        String largo = "1" + ".000".repeat(50_000);
+
+        assertThat(FormatoNumero.parse(largo)).isEqualByComparingTo("1" + "000".repeat(50_000));
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"", "abc", "12m", "-5", "1..2"})
+    @ValueSource(strings = {"", "abc", "12m", "-5", "1..2", ".5", "5.", "١٢"})
     void rechazaTextosQueNoSonNumeros(String texto) {
         assertThatThrownBy(() -> FormatoNumero.parse(texto))
                 .isInstanceOf(IllegalArgumentException.class)
