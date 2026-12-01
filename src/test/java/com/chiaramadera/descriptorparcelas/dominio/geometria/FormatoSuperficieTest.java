@@ -58,7 +58,10 @@ class FormatoSuperficieTest {
                 "30Has7004.00m2                        | 307004.00",
                 "Formando una SUPERFICIE de 34Has 2004.00m2. | 342004.00",
                 "Superficie 19040.00m²                 | 19040.00",
-                "Sup. 0Has 567,27m2                    | 567.27"
+                "Sup. 0Has 567,27m2                    | 567.27",
+                "Sup. 1.500Ha 0m²                      | 15000000",
+                "Sup.42Has 5475m²                      | 425475",
+                "Sup.19040.00m²                        | 19040.00"
             })
     void leeVariantesReales(String texto, String esperado) {
         assertThat(FormatoSuperficie.parse(texto)).isEqualByComparingTo(esperado);

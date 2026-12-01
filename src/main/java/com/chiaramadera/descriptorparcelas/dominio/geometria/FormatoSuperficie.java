@@ -16,17 +16,18 @@ public final class FormatoSuperficie {
     /*
      * Cuantificadores posesivos (*+, ++, ?+) y una clase de caracteres para el número en lugar de un grupo repetido:
      * el motor de expresiones regulares no retrocede (tiempo lineal) ni usa recursión (sin riesgo de desbordar la
-     * pila con textos largos). El lookbehind (?<![\d.,]) hace que cada intento empiece solo al principio de un
-     * número: sin él, find() reintenta desde cada dígito y el tiempo crece en forma cuadrática. La forma del número
-     * la valida después FormatoNumero.
+     * pila con textos largos). Los lookbehind (?<!\d)(?<!\d[.,]) hacen que cada intento empiece solo donde arranca
+     * un número (no en medio de "4.564"), pero sí después de un punto que no es parte de un número ("Sup.42Has"):
+     * sin ellos, find() reintenta desde cada dígito y el tiempo crece en forma cuadrática. La forma del número la
+     * valida después FormatoNumero.
      */
 
-    /** "42Has 5475m²", "14Ha 4.564.48m²", "30Has7004.00m2". */
-    private static final Pattern CON_HECTAREAS =
-            Pattern.compile("(?<![\\d.,])(\\d++)\\s*+Has?+\\s*+(\\d[\\d.,]*+)\\s*+m[2²]", Pattern.CASE_INSENSITIVE);
+    /** "42Has 5475m²", "14Ha 4.564.48m²", "30Has7004.00m2", "1.500Ha 0m²". */
+    private static final Pattern CON_HECTAREAS = Pattern.compile(
+            "(?<!\\d)(?<!\\d[.,])(\\d[\\d.,]*+)\\s*+Has?+\\s*+(\\d[\\d.,]*+)\\s*+m[2²]", Pattern.CASE_INSENSITIVE);
 
     /** "19040.00m²", sin hectáreas. */
-    private static final Pattern SOLO_METROS = Pattern.compile("(?<![\\d.,])(\\d[\\d.,]*+)\\s*+m[2²]");
+    private static final Pattern SOLO_METROS = Pattern.compile("(?<!\\d)(?<!\\d[.,])(\\d[\\d.,]*+)\\s*+m[2²]");
 
     private FormatoSuperficie() {}
 
@@ -59,7 +60,7 @@ public final class FormatoSuperficie {
         String contenido = texto == null ? "" : texto;
         Matcher conHectareas = CON_HECTAREAS.matcher(contenido);
         if (conHectareas.find()) {
-            BigDecimal hectareas = new BigDecimal(conHectareas.group(1));
+            BigDecimal hectareas = FormatoNumero.parse(conHectareas.group(1));
             BigDecimal resto = FormatoNumero.parse(conHectareas.group(2));
             return hectareas.multiply(METROS_POR_HECTAREA).add(resto);
         }

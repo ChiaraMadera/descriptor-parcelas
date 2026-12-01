@@ -35,10 +35,19 @@ class FormatoNumeroTest {
 
     @Test
     @Timeout(2)
-    void leeNumerosMuyLargosSinDesbordarLaPila() {
-        String largo = "1" + ".000".repeat(50_000);
+    void validaTextosMuyLargosSinDesbordarLaPila() {
+        // 400 000 caracteres: se rechaza al llegar a la "x", sin recursión ni retroceso
+        String largo = "1" + ".000".repeat(100_000) + "x";
 
-        assertThat(FormatoNumero.parse(largo)).isEqualByComparingTo("1" + "000".repeat(50_000));
+        assertThatThrownBy(() -> FormatoNumero.parse(largo)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @Timeout(2)
+    void leeNumerosLargosConSeparadoresDeMiles() {
+        String largo = "1" + ".000".repeat(1_000);
+
+        assertThat(FormatoNumero.parse(largo)).isEqualByComparingTo("1" + "000".repeat(1_000));
     }
 
     @ParameterizedTest
