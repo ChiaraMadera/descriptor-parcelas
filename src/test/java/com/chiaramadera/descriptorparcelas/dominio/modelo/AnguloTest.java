@@ -1,4 +1,4 @@
-package com.chiaramadera.descriptorparcelas.modelo;
+package com.chiaramadera.descriptorparcelas.dominio.modelo;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

@@ -1,4 +1,4 @@
-package com.chiaramadera.descriptorparcelas.modelo;
+package com.chiaramadera.descriptorparcelas.dominio.modelo;
 
 /** De dónde salió un dato de la parcela. */
 public enum Origen {
