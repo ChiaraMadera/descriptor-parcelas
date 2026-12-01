@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -61,6 +62,14 @@ class FormatoSuperficieTest {
             })
     void leeVariantesReales(String texto, String esperado) {
         assertThat(FormatoSuperficie.parse(texto)).isEqualByComparingTo(esperado);
+    }
+
+    @Test
+    @Timeout(2)
+    void procesaTextosMuyLargosEnTiempoLineal() {
+        String largo = "1.".repeat(50_000) + "x";
+
+        assertThatThrownBy(() -> FormatoSuperficie.parse(largo)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

@@ -13,12 +13,20 @@ public final class FormatoSuperficie {
     private static final BigDecimal METROS_POR_HECTAREA = BigDecimal.valueOf(10_000);
     private static final int DECIMALES = 2;
 
+    /*
+     * Cuantificadores posesivos (*+, ++, ?+) y una clase de caracteres para el número en lugar de un grupo repetido:
+     * el motor de expresiones regulares no retrocede (tiempo lineal) ni usa recursión (sin riesgo de desbordar la
+     * pila con textos largos). El lookbehind (?<![\d.,]) hace que cada intento empiece solo al principio de un
+     * número: sin él, find() reintenta desde cada dígito y el tiempo crece en forma cuadrática. La forma del número
+     * la valida después FormatoNumero.
+     */
+
     /** "42Has 5475m²", "14Ha 4.564.48m²", "30Has7004.00m2". */
     private static final Pattern CON_HECTAREAS =
-            Pattern.compile("(\\d+)\\s*Has?\\s*(\\d+(?:[.,]\\d+)*)\\s*m(?:2|²)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?<![\\d.,])(\\d++)\\s*+Has?+\\s*+(\\d[\\d.,]*+)\\s*+m[2²]", Pattern.CASE_INSENSITIVE);
 
     /** "19040.00m²", sin hectáreas. */
-    private static final Pattern SOLO_METROS = Pattern.compile("(\\d+(?:[.,]\\d+)*)\\s*m(?:2|²)");
+    private static final Pattern SOLO_METROS = Pattern.compile("(?<![\\d.,])(\\d[\\d.,]*+)\\s*+m[2²]");
 
     private FormatoSuperficie() {}
 
