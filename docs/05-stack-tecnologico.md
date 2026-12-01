@@ -11,7 +11,9 @@
 | Lectura de PDF (v2) | Apache PDFBox | 3.x |
 | Exportación Word | Apache POI (`poi-ooxml`) | 5.x |
 | Tests | JUnit Jupiter, AssertJ, MockMvc (incluidos en los starters de test) | — |
-| Cobertura | JaCoCo | — |
+| Cobertura | JaCoCo | 0.8.x |
+| Formato | Spotless + palantir-java-format | — |
+| Nulos | JSpecify (incluido con Spring) | — |
 | Frontend | HTML, CSS y JavaScript sin frameworks | — |
 | Persistencia | Ninguna | — |
 | Empaquetado | `jpackage` (incluido en el JDK) | — |
@@ -67,6 +69,11 @@
 
 - **Por qué:** los planos no salen de la oficina, funciona sin internet y `jpackage` genera un instalador de Windows que incluye Java. Ver [ADR-0004](adr/0004-aplicacion-local.md).
 - **Para el portfolio:** se puede publicar una demo en un hosting gratuito usando solo planos de ejemplo anonimizados.
+
+### Spotless y JSpecify
+
+- **Spotless** aplica un formato único (palantir-java-format: 4 espacios, 120 columnas) y hace fallar el build si el código no está formateado. Evita discusiones de estilo y diferencias de formato en los Pull Requests.
+- **JSpecify** marca qué valores pueden ser nulos (`@Nullable`) dentro de paquetes `@NullMarked`. Es el estándar que adoptó Spring y lo entienden IntelliJ y las herramientas de análisis.
 
 ### Git, GitHub y GitHub Actions
 

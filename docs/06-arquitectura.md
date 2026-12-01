@@ -27,7 +27,7 @@ flowchart LR
 
 ## Paquetes
 
-Paquete base: `com.ChiaraMadera.descriptor_parcelas`.
+Paquete base: `com.chiaramadera.descriptorparcelas`.
 
 | Paquete | Responsabilidad | Depende de |
 |---------|-----------------|-----------|
