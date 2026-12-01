@@ -1,0 +1,97 @@
+package com.chiaramadera.descriptorparcelas.modelo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class AnguloTest {
+
+    @Test
+    @DisplayName("CA-1: parsea el formato de la oficina y lo vuelve a escribir igual")
+    void parseaYFormateaElFormatoDeLaOficina() {
+        Angulo angulo = Angulo.parse("90º02’20”");
+
+        assertThat(angulo.totalSegundos()).isEqualTo(324140);
+        assertThat(angulo).hasToString("90º02’20”");
+    }
+
+    @ParameterizedTest
+    @DisplayName("CA-2: acepta las variantes de símbolos que aparecen en planos y descripciones")
+    @ValueSource(
+            strings = {
+                "89°59'25\"", // símbolos de teclado
+                "89º59’25”", // símbolos tipográficos
+                "89º59’25", // sin marca de segundos
+                "89º59’25’", // con comilla simple al final
+                "89 59 25", // separado por espacios
+                " 89° 59' 25\" " // con espacios alrededor
+            })
+    void aceptaVariantesDeSimbolos(String texto) {
+        assertThat(Angulo.parse(texto)).isEqualTo(Angulo.deGms(89, 59, 25));
+    }
+
+    @Test
+    @DisplayName("CA-3: sumar ángulos no acumula error de redondeo")
+    void sumaAngulos() {
+        List<Angulo> angulos = List.of(
+                Angulo.parse("90º02’20”"),
+                Angulo.parse("89º56’10”"),
+                Angulo.parse("89º59’25”"),
+                Angulo.parse("89º59’15”"));
+
+        Angulo suma = angulos.stream().reduce(new Angulo(0), Angulo::mas);
+
+        assertThat(suma).hasToString("359º57’10”");
+    }
+
+    @Test
+    @DisplayName("CA-4: convierte grados decimales redondeando al segundo")
+    void convierteGradosDecimales() {
+        assertThat(Angulo.deGrados(90.00611)).hasToString("90º00’22”");
+    }
+
+    @Test
+    @DisplayName("CA-5: minutos y segundos siempre con 2 dígitos")
+    void formateaConDosDigitos() {
+        assertThat(Angulo.deGms(5, 3, 7)).hasToString("5º03’07”");
+    }
+
+    @Test
+    void admiteAngulosMayoresA180() {
+        Angulo concavo = Angulo.parse("269º58’02”");
+
+        assertThat(concavo.grados()).isEqualTo(269);
+        assertThat(concavo.minutos()).isEqualTo(58);
+        assertThat(concavo.segundos()).isEqualTo(2);
+    }
+
+    @Test
+    void restaYCompara() {
+        Angulo esperado = Angulo.deGms(360, 0, 0);
+        Angulo suma = Angulo.parse("359º57’10”");
+
+        Angulo diferencia = esperado.menos(suma);
+
+        assertThat(diferencia).hasToString("0º02’50”");
+        assertThat(suma).isLessThan(esperado);
+        assertThat(suma.menos(esperado)).hasToString("-0º02’50”");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "noventa grados", "90º", "90º61’00”", "90º00’75”"})
+    void rechazaTextosInvalidos(String texto) {
+        assertThatThrownBy(() -> Angulo.parse(texto))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("Ángulo inválido");
+    }
+
+    @Test
+    void rechazaNull() {
+        assertThatThrownBy(() -> Angulo.parse(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+}
