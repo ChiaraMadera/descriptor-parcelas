@@ -120,7 +120,26 @@ class ParcelaTest {
 
         assertThatThrownBy(() -> new Parcela(null, VERTICES, ANGULOS, desordenados, BigDecimal.ONE, null))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("debería ser E-H");
+                .hasMessageContaining("debería unir los vértices E y H");
+    }
+
+    @Test
+    void rechazaUnLadoConElMismoNombrePeroOtrasCoordenadas() {
+        List<Lado> lados = new ArrayList<>(lados(VERTICES));
+        Vertice hDesplazado = new Vertice("H", 9999, 9999);
+        lados.set(
+                0,
+                new Lado(
+                        VERTICES.get(0),
+                        hDesplazado,
+                        new BigDecimal("619.82"),
+                        Origen.CALCULADO,
+                        Rumbo.SUDOESTE,
+                        null));
+
+        assertThatThrownBy(() -> new Parcela(null, VERTICES, ANGULOS, lados, BigDecimal.ONE, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("debería unir los vértices E y H");
     }
 
     @Test

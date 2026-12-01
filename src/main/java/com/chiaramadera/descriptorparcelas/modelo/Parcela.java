@@ -101,12 +101,13 @@ public record Parcela(
     private static void validarOrdenDeLados(List<Vertice> vertices, List<Lado> lados) {
         int n = vertices.size();
         for (int i = 0; i < n; i++) {
-            String esperado =
-                    vertices.get(i).nombre() + "-" + vertices.get((i + 1) % n).nombre();
-            String actual = lados.get(i).nombre();
-            if (!actual.equals(esperado)) {
-                throw new IllegalArgumentException(
-                        "El lado %d es %s pero debería ser %s".formatted(i + 1, actual, esperado));
+            Vertice desde = vertices.get(i);
+            Vertice hasta = vertices.get((i + 1) % n);
+            Lado lado = lados.get(i);
+            // Se comparan los vértices completos (nombre y coordenadas), no solo el texto "A-B"
+            if (!lado.desde().equals(desde) || !lado.hasta().equals(hasta)) {
+                throw new IllegalArgumentException("El lado %d es %s pero debería unir los vértices %s y %s"
+                        .formatted(i + 1, lado.nombre(), desde.nombre(), hasta.nombre()));
             }
         }
     }
