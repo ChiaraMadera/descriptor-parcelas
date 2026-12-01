@@ -1,5 +1,6 @@
 package com.chiaramadera.descriptorparcelas.modelo;
 
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -79,6 +80,7 @@ public record Angulo(int totalSegundos) implements Comparable<Angulo> {
     @Override
     public String toString() {
         String signo = totalSegundos < 0 ? "-" : "";
-        return "%s%dº%02d’%02d”".formatted(signo, grados(), minutos(), segundos());
+        // Locale.ROOT: los dígitos son siempre 0-9, sin importar el idioma del sistema
+        return String.format(Locale.ROOT, "%s%dº%02d’%02d”", signo, grados(), minutos(), segundos());
     }
 }

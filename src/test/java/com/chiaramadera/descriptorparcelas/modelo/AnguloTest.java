@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -88,6 +89,18 @@ class AnguloTest {
         assertThatThrownBy(() -> Angulo.parse(texto))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageStartingWith("Ángulo inválido");
+    }
+
+    @Test
+    void escribeDigitosOccidentalesAunqueElSistemaEsteEnOtroIdioma() {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG"));
+
+            assertThat(Angulo.deGms(90, 2, 20)).hasToString("90º02’20”");
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     @Test
