@@ -26,7 +26,7 @@ Los módulos de v1 y v2 (validaciones, varios lotes, PDF, verificación, instala
 
 ## Convenciones de código
 
-- **Paquete base:** `com.ChiaraMadera.descriptor_parcelas`.
+- **Paquete base:** `com.chiaramadera.descriptorparcelas`.
 - **Nombres de dominio en español**, sin tildes en el código (`Parcela`, `Angulo`).
 - **Modelo inmutable** con `record`.
 - **Precisión:** cálculos en `double`; medidas en `BigDecimal` con 2 decimales al mostrar; ángulos como segundos enteros.

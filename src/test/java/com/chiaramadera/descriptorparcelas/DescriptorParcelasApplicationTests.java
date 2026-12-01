@@ -1,4 +1,4 @@
-package com.ChiaraMadera.descriptor_parcelas;
+package com.chiaramadera.descriptorparcelas;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -6,8 +6,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 @SpringBootTest
 class DescriptorParcelasApplicationTests {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void contextLoads() {}
 }

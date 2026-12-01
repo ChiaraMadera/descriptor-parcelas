@@ -15,6 +15,7 @@ Sistema que lee el plano digital de una parcela (DXF, y en una versión posterio
 | 07 | [Reglas de negocio](07-reglas-de-negocio.md) | Cálculos geométricos, convención de rumbos, plantilla de redacción y tolerancias |
 | 08 | [Plan de pruebas](08-plan-de-pruebas.md) | Estrategia de testing y planos de ejemplo |
 | 09 | [Roadmap](09-roadmap.md) | Fases, entregables y estado |
+| 10 | [Convenciones de código](10-convenciones-de-codigo.md) | Nombres, diseño, errores, tests, Git y controles automáticos |
 | — | [Decisiones de arquitectura (ADR)](adr/) | Una decisión importante por archivo, con su contexto y consecuencias |
 | — | [Diseño técnico por módulo](diseno/) | Clases, firmas y criterios de aceptación para implementar cada módulo |
 
