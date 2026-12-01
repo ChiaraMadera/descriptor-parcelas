@@ -2,51 +2,70 @@
 
 ## Vista general
 
-Aplicación web **local**: un solo proceso Spring Boot sirve la API REST y la pantalla. El navegador de la oficina se conecta a `http://localhost:8080`. No hay base de datos: cada pedido procesa el archivo en memoria y devuelve el resultado.
+**Arquitectura hexagonal** (puertos y adaptadores), en una aplicación web **local**: un solo proceso Spring Boot sirve la API REST y la pantalla, y el navegador de la oficina se conecta a `http://localhost:8080`. No hay base de datos: cada pedido procesa el archivo en memoria. La decisión está registrada en [ADR-0006](adr/0006-arquitectura-hexagonal.md).
 
 ```mermaid
 flowchart LR
-    U[Navegador<br/>pantalla única] -- subir plano --> API
-    subgraph App[Spring Boot]
-        API[api<br/>controladores + DTOs]
-        F[ParserFactory]
-        DXF[dxf<br/>DxfPlanoParser]
-        PDF[pdf<br/>PdfPlanoParser · v2]
-        GEO[geometria<br/>CalculadoraGeometrica]
-        M[(modelo<br/>Parcela)]
-        VAL[validacion · v1]
-        DESC[descripcion<br/>GeneradorDescripcion]
-        EXP[exportacion<br/>ExportadorDocx]
-        API --> F --> DXF & PDF
-        DXF & PDF --> GEO --> M
-        M --> VAL
-        M --> DESC --> EXP
+    subgraph INF_IN[Infraestructura · entrada]
+        WEB[web<br/>controladores REST]
     end
-    API -- datos / texto / .docx --> U
+    subgraph APP[Aplicación]
+        UC[Casos de uso<br/>AnalizarPlano · GenerarDescripcion · ExportarDescripcion]
+        P1{{puerto<br/>LectorDePlano}}
+        P2{{puerto<br/>ExportadorDeDescripcion}}
+    end
+    subgraph DOM[Dominio]
+        M[(modelo<br/>Parcela, Lado, Angulo)]
+        G[geometria<br/>CalculadoraGeometrica]
+        D[descripcion<br/>GeneradorDescripcion]
+    end
+    subgraph INF_OUT[Infraestructura · salida]
+        DXF[dxf<br/>LectorDePlanoDxf]
+        PDF[pdf<br/>LectorDePlanoPdf · v2]
+        DOCX[docx<br/>ExportadorDocx]
+    end
+    U[Navegador] --> WEB --> UC
+    UC --> G & D --> M
+    UC --> P1 & P2
+    DXF -. implementa .-> P1
+    PDF -. implementa .-> P1
+    DOCX -. implementa .-> P2
 ```
 
-## Paquetes
+**Regla de dependencias:** `infraestructura → aplicacion → dominio`. El dominio no conoce a nadie; la aplicación conoce al dominio y define los puertos; la infraestructura implementa los puertos y conoce los frameworks.
+
+## Capas y paquetes
 
 Paquete base: `com.chiaramadera.descriptorparcelas`.
 
-| Paquete | Responsabilidad | Depende de |
-|---------|-----------------|-----------|
-| `modelo` | Objetos de dominio inmutables: `Parcela`, `Vertice`, `Lado`, `Angulo`, `Rumbo`, `DatosEncabezado` | nada |
-| `geometria` | Medidas, azimut, rumbo, ángulos interiores, superficie y formatos | `modelo` |
-| `dxf` | Lectura del DXF y detección de polígonos candidatos | `modelo`, `geometria` |
-| `pdf` (v2) | Lectura de PDF vectorial | `modelo`, `geometria` |
-| `validacion` (v1) | Reglas de validación (cierre angular, superficie, rumbos) | `modelo`, `geometria` |
-| `descripcion` | Generación del texto; lectura de descripciones existentes (v2) | `modelo` |
-| `exportacion` | Generación del `.docx` | `descripcion` |
-| `api` | Controladores REST, DTOs, manejo de errores | todos |
+| Capa | Paquete | Responsabilidad | Estado |
+|------|---------|-----------------|--------|
+| Dominio | `dominio.modelo` | Objetos de dominio inmutables: `Parcela`, `Vertice`, `Lado`, `Angulo`, `Rumbo`, `DatosEncabezado` | Hecho |
+| Dominio | `dominio.geometria` | Medidas, azimut, rumbo, ángulos interiores, superficie y formatos de números | Hecho |
+| Dominio | `dominio.descripcion` | Generación del texto; lectura y comparación de descripciones existentes (v2) | Demo |
+| Dominio | `dominio.validacion` | Reglas de validación (cierre angular, superficie, rumbos) | v1 |
+| Aplicación | `aplicacion` | Casos de uso: `AnalizarPlano`, `GenerarDescripcion`, `ExportarDescripcion` | Demo |
+| Aplicación | `aplicacion.puertos` | Interfaces que implementa la infraestructura: `LectorDePlano`, `ExportadorDeDescripcion` | Demo |
+| Infraestructura | `infraestructura.dxf` | Adaptador `LectorDePlanoDxf`: lee el DXF y detecta polígonos candidatos | Demo |
+| Infraestructura | `infraestructura.pdf` | Adaptador `LectorDePlanoPdf` | v2 |
+| Infraestructura | `infraestructura.docx` | Adaptador `ExportadorDocx` (Apache POI) | Demo |
+| Infraestructura | `infraestructura.web` | Controladores REST, DTOs, manejo de errores y configuración de beans | Demo |
 
-Regla: `modelo` y `geometria` no dependen de Spring. Se testean con JUnit puro.
+### Reglas controladas por ArchUnit
+
+`ArquitecturaTest` hace fallar el build si:
+
+1. Una clase de `dominio` depende de Spring, Jakarta, Apache POI o PDFBox.
+2. Una clase de `dominio` depende de `aplicacion` o `infraestructura`.
+3. Una clase de `aplicacion` depende de `infraestructura`.
 
 ## Patrones
 
-- **Strategy:** `PlanoParser` es una interfaz con una implementación por formato (`DxfPlanoParser`, `PdfPlanoParser`). `ParserFactory` elige según el archivo. Agregar un formato no modifica el resto (RNF-13).
+- **Puertos y adaptadores:** cada formato de entrada o salida es un adaptador que implementa un puerto. Agregar un formato no modifica el dominio ni los casos de uso (RNF-13).
+- **Strategy:** `LectorDePlano` tiene una implementación por formato. El caso de uso `AnalizarPlano` recibe todos los lectores disponibles y usa el que soporta el archivo subido.
+- **Inyección de dependencias sin Spring en el núcleo:** los casos de uso son clases simples que reciben sus puertos por constructor. Spring los conecta desde `infraestructura.web` (clase de configuración de beans).
 - **Objetos de valor inmutables:** `record` para todo el modelo. `Angulo` guarda segundos enteros (RNF-01).
-- **Sin estado en el servidor:** la parcela editada viaja en cada pedido; no hay sesión ni persistencia (ADR-0003).
+- **Sin estado en el servidor:** la parcela editada viaja en cada pedido; no hay sesión ni persistencia ([ADR-0003](adr/0003-sin-base-de-datos.md)).
 
 ## Flujo principal (demo)
 
@@ -54,26 +73,28 @@ Regla: `modelo` y `geometria` no dependen de Spring. Se testean con JUnit puro.
 sequenceDiagram
     actor S as Secretaria
     participant P as Pantalla
-    participant A as API
-    participant D as DxfPlanoParser
+    participant W as web (controlador)
+    participant A as AnalizarPlano
+    participant L as LectorDePlanoDxf
     participant G as CalculadoraGeometrica
-    participant R as GeneradorDescripcion
-    participant W as ExportadorDocx
+    participant R as GenerarDescripcion
+    participant X as ExportadorDocx
     S->>P: elige archivo .dxf
-    P->>A: POST /api/planos/analizar
-    A->>D: leer(archivo)
-    D-->>A: candidatos (vértices, linderos, sup. declarada)
+    P->>W: POST /api/planos/analizar
+    W->>A: analizar(archivo)
+    A->>L: leer(archivo)
+    L-->>A: candidatos (vértices, linderos, sup. declarada)
     A->>G: construir(parcela)
     G-->>A: medidas, ángulos, rumbos, superficie
     A-->>P: AnalisisDto
     S->>P: elige candidato, completa encabezado y linderos
-    P->>A: POST /api/descripciones
-    A->>R: generar(parcela, opciones)
+    P->>W: POST /api/descripciones
+    W->>R: generar(parcela, opciones)
     R-->>P: texto
     S->>P: Descargar Word
-    P->>A: POST /api/descripciones/docx
-    A->>W: exportar
-    W-->>S: DESCRIPCION_<lote>.docx
+    P->>W: POST /api/descripciones/docx
+    W->>X: exportar (vía ExportarDescripcion)
+    X-->>S: DESCRIPCION_<lote>.docx
 ```
 
 ## API REST

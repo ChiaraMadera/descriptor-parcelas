@@ -8,10 +8,16 @@ Descargar la descripción como `.docx`, listo para guardar o pegar, como pidió 
 
 ## Diseño
 
-Paquete `exportacion`. Dependencia: `org.apache.poi:poi-ooxml`.
+Puerto `ExportadorDeDescripcion` en `aplicacion.puertos`; adaptador `ExportadorDocx` en `infraestructura.docx`, que implementa el puerto. Dependencia: `org.apache.poi:poi-ooxml`.
 
 ```java
-public final class ExportadorDocx {
+// aplicacion.puertos
+public interface ExportadorDeDescripcion {
+    byte[] exportar(List<DescripcionLote> descripciones);
+}
+
+// infraestructura.docx
+public final class ExportadorDocx implements ExportadorDeDescripcion {
     public byte[] exportar(List<DescripcionLote> descripciones);
 }
 

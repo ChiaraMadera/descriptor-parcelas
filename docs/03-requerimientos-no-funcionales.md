@@ -16,7 +16,7 @@ Organizados según las características de calidad de ISO/IEC 25010.
 | RNF-10 | Compatibilidad | El .docx generado abre correctamente en Microsoft Word y LibreOffice | Prueba manual |
 | RNF-11 | Fiabilidad | Un archivo dañado o inesperado nunca cierra la aplicación: devuelve un mensaje de error | Tests con archivos inválidos |
 | RNF-12 | Mantenibilidad | Cobertura de tests de al menos 80 % en los módulos de cálculo, lectura de DXF y generación | Reporte de JaCoCo |
-| RNF-13 | Mantenibilidad | Agregar un formato de entrada nuevo no requiere modificar los módulos existentes | Diseño con interfaz `PlanoParser` |
+| RNF-13 | Mantenibilidad | Agregar un formato de entrada nuevo no requiere modificar los módulos existentes | Arquitectura hexagonal: un adaptador nuevo que implementa el puerto `LectorDePlano` (ADR-0006) |
 | RNF-14 | Mantenibilidad | La plantilla de redacción y las tolerancias se configuran sin recompilar | Archivos de configuración |
 | RNF-15 | Documentación | El repositorio tiene README con instalación, uso y capturas; esta carpeta `docs/` se mantiene actualizada | Revisión en cada entrega |
 | RNF-16 | Privacidad (repositorio) | El repositorio público no contiene planos ni datos de clientes: los archivos de prueba están anonimizados | Revisión antes de publicar |

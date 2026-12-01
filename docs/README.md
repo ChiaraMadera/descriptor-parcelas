@@ -11,7 +11,7 @@ Sistema que lee el plano digital de una parcela (DXF, y en una versión posterio
 | 03 | [Requerimientos no funcionales](03-requerimientos-no-funcionales.md) | Cómo lo hace: precisión, rendimiento, usabilidad, privacidad, etc. (RNF) |
 | 04 | [Historias de usuario](04-historias-de-usuario.md) | Épicas e historias con criterios de aceptación (HU) |
 | 05 | [Stack tecnológico](05-stack-tecnologico.md) | Tecnologías elegidas, por qué y qué alternativas se descartaron |
-| 06 | [Arquitectura](06-arquitectura.md) | Componentes, paquetes, flujo de datos y API |
+| 06 | [Arquitectura](06-arquitectura.md) | Arquitectura hexagonal: capas, paquetes, flujo de datos y API |
 | 07 | [Reglas de negocio](07-reglas-de-negocio.md) | Cálculos geométricos, convención de rumbos, plantilla de redacción y tolerancias |
 | 08 | [Plan de pruebas](08-plan-de-pruebas.md) | Estrategia de testing y planos de ejemplo |
 | 09 | [Roadmap](09-roadmap.md) | Fases, entregables y estado |

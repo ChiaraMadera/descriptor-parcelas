@@ -8,7 +8,7 @@ Exponer el flujo de la demo: subir el plano, revisar los datos detectados y desc
 
 ## Diseño
 
-Paquete `api`.
+Paquete `infraestructura.web`. Los controladores solo traducen HTTP ↔ casos de uso: no tienen lógica de negocio.
 
 | Método | Ruta | Entrada | Salida |
 |---|---|---|---|
@@ -18,7 +18,8 @@ Paquete `api`.
 
 - Controladores: `PlanoController`, `DescripcionController`.
 - DTOs como `record` en `api.dto`, con Bean Validation (`@NotBlank`, `@NotEmpty`, `@Valid`).
-- `ParserFactory` elige el `PlanoParser` según el nombre del archivo.
+- El caso de uso `AnalizarPlano` recibe todos los `LectorDePlano` disponibles y usa el que soporta el archivo.
+- Una clase de configuración (`@Configuration`) en `infraestructura.web` crea los casos de uso como beans, para que `aplicacion` no dependa de Spring.
 - Un `@RestControllerAdvice` traduce las excepciones a errores JSON.
 
 ## Formato de error

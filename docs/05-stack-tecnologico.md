@@ -12,6 +12,7 @@
 | Exportación Word | Apache POI (`poi-ooxml`) | 5.x |
 | Tests | JUnit Jupiter, AssertJ, MockMvc (incluidos en los starters de test) | — |
 | Cobertura | JaCoCo | 0.8.x |
+| Reglas de arquitectura | ArchUnit | 1.4.x |
 | Formato | Spotless + palantir-java-format | — |
 | Nulos | JSpecify (incluido con Spring) | — |
 | Frontend | HTML, CSS y JavaScript sin frameworks | — |
@@ -69,6 +70,10 @@
 
 - **Por qué:** los planos no salen de la oficina, funciona sin internet y `jpackage` genera un instalador de Windows que incluye Java. Ver [ADR-0004](adr/0004-aplicacion-local.md).
 - **Para el portfolio:** se puede publicar una demo en un hosting gratuito usando solo planos de ejemplo anonimizados.
+
+### ArchUnit
+
+- **Por qué:** convierte las reglas de la arquitectura hexagonal ([ADR-0006](adr/0006-arquitectura-hexagonal.md)) en tests. Si el dominio llega a importar Spring o un adaptador, el build falla. Sin esto, las reglas de arquitectura se rompen de a poco sin que nadie lo note.
 
 ### Spotless y JSpecify
 

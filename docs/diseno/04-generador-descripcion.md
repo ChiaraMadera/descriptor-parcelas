@@ -8,7 +8,7 @@ Convertir una `Parcela` en el texto de la descripción, con la misma redacción 
 
 ## Diseño
 
-Paquete `descripcion`.
+Paquete `dominio.descripcion`. El caso de uso `GenerarDescripcion` (en `aplicacion`) lo invoca.
 
 ```java
 public record OpcionesDescripcion(
