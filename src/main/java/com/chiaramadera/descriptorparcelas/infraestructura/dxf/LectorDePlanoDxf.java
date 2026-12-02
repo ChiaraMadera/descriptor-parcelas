@@ -20,6 +20,9 @@ import org.jspecify.annotations.Nullable;
  * <p>Entidades del espacio modelo que se leen: {@code LINE}, {@code LWPOLYLINE}, {@code POLYLINE} (con sus
  * {@code VERTEX}), {@code TEXT}, {@code MTEXT} e {@code INSERT}. Las demás se ignoran. Lo que está en el espacio papel
  * (las hojas de impresión) también se ignora. Los tramos curvos de las polilíneas se toman como rectos, con un aviso.
+ *
+ * <p>{@code LINE} y {@code MTEXT} guardan coordenadas globales; las polilíneas 2D, {@code TEXT} e {@code INSERT}
+ * guardan coordenadas del objeto, que se convierten con {@link Ocs}.
  */
 public class LectorDePlanoDxf implements LectorDePlano {
 
@@ -36,15 +39,22 @@ public class LectorDePlanoDxf implements LectorDePlano {
     private static final int X_SECUNDARIA = 11;
     private static final int Y = 20;
     private static final int Y_SECUNDARIA = 21;
+    private static final int Z = 30;
+    private static final int Z_SECUNDARIA = 31;
+    private static final int ELEVACION = 38;
     private static final int ALTURA = 40;
     private static final int CURVATURA = 42;
     private static final int ESPACIO_PAPEL = 67;
     private static final int BANDERAS = 70;
     private static final int ALINEACION_HORIZONTAL = 72;
     private static final int ALINEACION_VERTICAL = 73;
+    private static final int EXTRUSION_X = 210;
+    private static final int EXTRUSION_Y = 220;
+    private static final int EXTRUSION_Z = 230;
 
     // Banderas de polilínea (código 70)
     private static final int CERRADA = 1;
+    private static final int POLILINEA_3D = 8;
     private static final int MALLA = 16 | 64;
 
     @Override
@@ -133,20 +143,39 @@ public class LectorDePlanoDxf implements LectorDePlano {
             segmentos.add(new Segmento(inicio, fin, capa(entidad)));
         }
 
-        /** LWPOLYLINE: los vértices son pares 10/20 repetidos dentro de la misma entidad. */
+        /**
+         * LWPOLYLINE: los vértices son pares 10/20 repetidos dentro de la misma entidad, en coordenadas del objeto y
+         * a la altura de la elevación (38).
+         */
         private void leerPolilineaLigera(List<ParDxf> entidad) {
+            Ocs ocs = ocs(entidad);
+            double elevacion = numeroOpcional(entidad, ELEVACION, 0);
             List<Punto> vertices = new ArrayList<>();
-            double x = 0;
+            @Nullable Double xPendiente = null;
             boolean tieneCurvas = false;
             for (ParDxf par : entidad) {
                 switch (par.codigo()) {
-                    case X -> x = par.comoNumero();
-                    case Y -> vertices.add(new Punto(x, par.comoNumero()));
+                    case X -> {
+                        if (xPendiente != null) {
+                            throw entidadIncompleta(entidad);
+                        }
+                        xPendiente = par.comoNumero();
+                    }
+                    case Y -> {
+                        if (xPendiente == null) {
+                            throw entidadIncompleta(entidad);
+                        }
+                        vertices.add(ocs.aGlobal(xPendiente, par.comoNumero(), elevacion));
+                        xPendiente = null;
+                    }
                     case CURVATURA -> tieneCurvas |= par.comoNumero() != 0;
                     default -> {
                         // otros datos de la polilínea (ancho, elevación)
                     }
                 }
+            }
+            if (xPendiente != null) {
+                throw entidadIncompleta(entidad);
             }
             if (tieneCurvas) {
                 polilineasConCurvas++;
@@ -157,13 +186,17 @@ public class LectorDePlanoDxf implements LectorDePlano {
         /** POLYLINE: los vértices son entidades VERTEX que la siguen, hasta SEQEND. */
         private int leerPolilineaClasica(List<ParDxf> cabecera, int finCabecera) {
             int banderas = banderas(cabecera);
+            // Las polilíneas 3D están en coordenadas globales; las 2D, en las del objeto, a la altura de la cabecera
+            boolean es3d = (banderas & POLILINEA_3D) != 0;
+            Ocs ocs = es3d ? Ocs.GLOBAL : ocs(cabecera);
+            double elevacion = es3d ? 0 : numeroOpcional(cabecera, Z, 0);
             List<Punto> vertices = new ArrayList<>();
             boolean tieneCurvas = false;
             int i = finCabecera;
             while (i < pares.size() && pares.get(i).es(TIPO, "VERTEX")) {
                 int fin = finDeEntidad(i);
                 List<ParDxf> vertice = pares.subList(i, fin);
-                vertices.add(new Punto(numero(vertice, X), numero(vertice, Y)));
+                vertices.add(ocs.aGlobal(numero(vertice, X), numero(vertice, Y), elevacion));
                 tieneCurvas |= numeroOpcional(vertice, CURVATURA, 0) != 0;
                 i = fin;
             }
@@ -193,13 +226,20 @@ public class LectorDePlanoDxf implements LectorDePlano {
             String contenido = TextoDxf.limpiarTexto(texto(entidad, TEXTO_PRINCIPAL));
             boolean alineado = numeroOpcional(entidad, ALINEACION_HORIZONTAL, 0) != 0
                     || numeroOpcional(entidad, ALINEACION_VERTICAL, 0) != 0;
+            Ocs ocs = ocs(entidad);
             Punto posicion = alineado && tiene(entidad, X_SECUNDARIA)
-                    ? new Punto(numero(entidad, X_SECUNDARIA), numero(entidad, Y_SECUNDARIA))
-                    : new Punto(numero(entidad, X), numero(entidad, Y));
+                    ? ocs.aGlobal(
+                            numero(entidad, X_SECUNDARIA),
+                            numero(entidad, Y_SECUNDARIA),
+                            numeroOpcional(entidad, Z_SECUNDARIA, 0))
+                    : ocs.aGlobal(numero(entidad, X), numero(entidad, Y), numeroOpcional(entidad, Z, 0));
             agregarTexto(contenido, posicion, numeroOpcional(entidad, ALTURA, 1), capa(entidad));
         }
 
-        /** MTEXT: el contenido largo viene partido en varios códigos 3 y termina en el código 1. */
+        /**
+         * MTEXT: el contenido largo viene partido en varios códigos 3 y termina en el código 1. Su posición ya está en
+         * coordenadas globales.
+         */
         private void leerMtext(List<ParDxf> entidad) {
             StringBuilder crudo = new StringBuilder();
             for (ParDxf par : entidad) {
@@ -223,7 +263,8 @@ public class LectorDePlanoDxf implements LectorDePlano {
         }
 
         private void leerInsercion(List<ParDxf> entidad) {
-            Punto posicion = new Punto(numero(entidad, X), numero(entidad, Y));
+            Punto posicion =
+                    ocs(entidad).aGlobal(numero(entidad, X), numero(entidad, Y), numeroOpcional(entidad, Z, 0));
             simbolos.add(new Simbolo(texto(entidad, NOMBRE), posicion, capa(entidad)));
         }
 
@@ -247,6 +288,18 @@ public class LectorDePlanoDxf implements LectorDePlano {
             return numeroOpcional(entidad, ESPACIO_PAPEL, 0) == 0;
         }
 
+        private static Ocs ocs(List<ParDxf> entidad) {
+            return Ocs.deExtrusion(
+                    numeroOpcional(entidad, EXTRUSION_X, 0),
+                    numeroOpcional(entidad, EXTRUSION_Y, 0),
+                    numeroOpcional(entidad, EXTRUSION_Z, 1));
+        }
+
+        private static PlanoInvalidoException entidadIncompleta(List<ParDxf> entidad) {
+            return new PlanoInvalidoException("El archivo DXF tiene una entidad %s incompleta."
+                    .formatted(entidad.getFirst().valor()));
+        }
+
         private static String capa(List<ParDxf> entidad) {
             String capa = textoOpcional(entidad, CAPA);
             return capa == null ? CAPA_POR_DEFECTO : capa;
@@ -268,8 +321,7 @@ public class LectorDePlanoDxf implements LectorDePlano {
         private static double numero(List<ParDxf> entidad, int codigo) {
             String valor = textoOpcional(entidad, codigo);
             if (valor == null) {
-                throw new PlanoInvalidoException("El archivo DXF tiene una entidad %s incompleta."
-                        .formatted(entidad.getFirst().valor()));
+                throw entidadIncompleta(entidad);
             }
             return Double.parseDouble(valor.strip());
         }

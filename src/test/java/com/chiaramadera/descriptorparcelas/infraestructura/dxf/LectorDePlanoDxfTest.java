@@ -119,6 +119,107 @@ class LectorDePlanoDxfTest {
                 .containsExactly("Hay 1 polilíneas con tramos curvos: se tomaron como tramos rectos.");
     }
 
+    @Test
+    void rechazaUnVerticeSinX() {
+        DxfDePrueba dxf = DxfDePrueba.nuevo().crudo(0, "LWPOLYLINE", 8, "0", 90, 2, 70, 0, 10, 0.0, 20, 0.0, 20, 5.0);
+
+        assertThatThrownBy(() -> leer(dxf))
+                .isInstanceOf(PlanoInvalidoException.class)
+                .hasMessageContaining("LWPOLYLINE incompleta");
+    }
+
+    @Test
+    void rechazaUnVerticeSinY() {
+        DxfDePrueba dxf = DxfDePrueba.nuevo().crudo(0, "LWPOLYLINE", 8, "0", 90, 2, 70, 0, 10, 0.0, 20, 0.0, 10, 5.0);
+
+        assertThatThrownBy(() -> leer(dxf))
+                .isInstanceOf(PlanoInvalidoException.class)
+                .hasMessageContaining("LWPOLYLINE incompleta");
+    }
+
+    // Coordenadas del objeto (OCS)
+
+    @Test
+    void convierteLasPolilineasEspejadasACoordenadasGlobales() {
+        Dibujo dibujo = leer(DxfDePrueba.nuevo()
+                .crudo(
+                        0,
+                        "LWPOLYLINE",
+                        8,
+                        "0",
+                        90,
+                        2,
+                        70,
+                        0,
+                        10,
+                        10.0,
+                        20,
+                        0.0,
+                        10,
+                        20.0,
+                        20,
+                        0.0,
+                        210,
+                        0.0,
+                        220,
+                        0.0,
+                        230,
+                        -1.0));
+
+        assertThat(dibujo.segmentos()).containsExactly(new Segmento(new Punto(-10, 0), new Punto(-20, 0), "0"));
+    }
+
+    @Test
+    void convierteTextosYSimbolosEspejados() {
+        Dibujo dibujo = leer(DxfDePrueba.nuevo()
+                .crudo(0, "TEXT", 8, "0", 10, 5.0, 20, 6.0, 40, 1.0, 1, "E", 210, 0.0, 220, 0.0, 230, -1.0)
+                .crudo(0, "INSERT", 8, "0", 2, "Pm", 10, 5.0, 20, 6.0, 210, 0.0, 220, 0.0, 230, -1.0));
+
+        assertThat(dibujo.textos().getFirst().posicion()).isEqualTo(new Punto(-5, 6));
+        assertThat(dibujo.simbolos().getFirst().posicion()).isEqualTo(new Punto(-5, 6));
+    }
+
+    @Test
+    void convierteLasPolilineas2dClasicasEspejadas() {
+        Dibujo dibujo = leer(DxfDePrueba.nuevo()
+                .crudo(0, "POLYLINE", 8, "0", 66, 1, 70, 0, 10, 0.0, 20, 0.0, 30, 0.0, 210, 0.0, 220, 0.0, 230, -1.0)
+                .crudo(0, "VERTEX", 10, 10.0, 20, 0.0)
+                .crudo(0, "VERTEX", 10, 20.0, 20, 0.0)
+                .crudo(0, "SEQEND"));
+
+        assertThat(dibujo.segmentos()).containsExactly(new Segmento(new Punto(-10, 0), new Punto(-20, 0), "0"));
+    }
+
+    @Test
+    void lasPolilineas3dYaEstanEnCoordenadasGlobales() {
+        Dibujo dibujo = leer(DxfDePrueba.nuevo()
+                .crudo(0, "POLYLINE", 8, "0", 66, 1, 70, 8, 10, 0.0, 20, 0.0, 30, 0.0)
+                .crudo(0, "VERTEX", 10, 10.0, 20, 0.0, 30, 2.0)
+                .crudo(0, "VERTEX", 10, 20.0, 20, 0.0, 30, 2.0)
+                .crudo(0, "SEQEND"));
+
+        assertThat(dibujo.segmentos()).containsExactly(new Segmento(new Punto(10, 0), new Punto(20, 0), "0"));
+    }
+
+    @Test
+    void lasLineasYLosMtextNoSeConvierten() {
+        Dibujo dibujo = leer(DxfDePrueba.nuevo()
+                .crudo(0, "LINE", 8, "0", 10, 10.0, 20, 0.0, 11, 20.0, 21, 0.0, 210, 0.0, 220, 0.0, 230, -1.0)
+                .crudo(0, "MTEXT", 8, "0", 10, 5.0, 20, 6.0, 1, "Lote", 210, 0.0, 220, 0.0, 230, -1.0));
+
+        assertThat(dibujo.segmentos().getFirst().inicio()).isEqualTo(new Punto(10, 0));
+        assertThat(dibujo.textos().getFirst().posicion()).isEqualTo(new Punto(5, 6));
+    }
+
+    @Test
+    void rechazaUnaExtrusionNula() {
+        DxfDePrueba dxf = DxfDePrueba.nuevo().crudo(0, "TEXT", 10, 0.0, 20, 0.0, 1, "E", 210, 0.0, 220, 0.0, 230, 0.0);
+
+        assertThatThrownBy(() -> leer(dxf))
+                .isInstanceOf(PlanoInvalidoException.class)
+                .hasMessageContaining("extrusión");
+    }
+
     // Textos
 
     @Test
