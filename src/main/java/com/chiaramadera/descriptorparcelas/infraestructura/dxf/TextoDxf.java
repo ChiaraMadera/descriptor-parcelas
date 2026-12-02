@@ -1,23 +1,31 @@
 package com.chiaramadera.descriptorparcelas.infraestructura.dxf;
 
 /**
- * Limpia los textos de un DXF: quita los códigos de formato de MTEXT y decodifica los caracteres escritos como
- * {@code \U+00F3}.
+ * Limpia los textos de un DXF: quita los códigos de formato de MTEXT y decodifica los caracteres especiales escritos
+ * como {@code \U+00F3} o como códigos de control de AutoCAD ({@code %%d} → °).
  *
  * <p>Recorre el texto carácter por carácter, en un solo paso (ver convenciones sobre texto externo).
  */
 final class TextoDxf {
 
     private static final int LARGO_UNICODE = 7; // \U+XXXX
+    private static final int LARGO_CONTROL = 3; // %%d
+    private static final int LARGO_CONTROL_NUMERICO = 5; // %%nnn
 
     private TextoDxf() {}
 
-    /** Texto de una entidad TEXT: solo se decodifican los caracteres {@code \U+XXXX}. */
+    /**
+     * Texto de una entidad TEXT: se decodifican los caracteres {@code \U+XXXX} y los códigos de control
+     * ({@code %%d}). Las barras invertidas no son formato y se dejan ({@code \P} queda literal).
+     */
     static String limpiarTexto(String crudo) {
         StringBuilder resultado = new StringBuilder(crudo.length());
         int i = 0;
         while (i < crudo.length()) {
             int siguiente = agregarUnicode(crudo, i, resultado);
+            if (siguiente == i) {
+                siguiente = agregarControl(crudo, i, resultado);
+            }
             if (siguiente == i) {
                 resultado.append(crudo.charAt(i));
                 siguiente = i + 1;
@@ -37,7 +45,10 @@ final class TextoDxf {
         int i = 0;
         while (i < crudo.length()) {
             char c = crudo.charAt(i);
-            if (c == '{' || c == '}') {
+            int conControl = agregarControl(crudo, i, resultado);
+            if (conControl != i) {
+                i = conControl;
+            } else if (c == '{' || c == '}') {
                 i++;
             } else if (c == '\\' && i + 1 < crudo.length()) {
                 i = procesarCodigo(crudo, i, resultado);
@@ -87,6 +98,52 @@ final class TextoDxf {
         }
         resultado.append((char) Integer.parseInt(crudo.substring(inicio + 3, inicio + LARGO_UNICODE), 16));
         return inicio + LARGO_UNICODE;
+    }
+
+    /**
+     * Códigos de control de AutoCAD, sin distinguir mayúsculas: {@code %%d} grados (°), {@code %%p} más o menos (±),
+     * {@code %%c} diámetro (⌀), {@code %%%} el signo de porcentaje, {@code %%nnn} el carácter con ese código (3
+     * dígitos), y {@code %%o} / {@code %%u} (sobrerrayado y subrayado), que se quitan. Si en {@code inicio} hay uno,
+     * lo agrega y devuelve la posición siguiente; si no, devuelve {@code inicio}.
+     */
+    private static int agregarControl(String crudo, int inicio, StringBuilder resultado) {
+        if (inicio + LARGO_CONTROL > crudo.length() || !crudo.startsWith("%%", inicio)) {
+            return inicio;
+        }
+        char codigo = Character.toLowerCase(crudo.charAt(inicio + 2));
+        switch (codigo) {
+            case 'd' -> resultado.append('°');
+            case 'p' -> resultado.append('±');
+            case 'c' -> resultado.append('⌀');
+            case '%' -> resultado.append('%');
+            case 'o', 'u' -> {
+                // sobrerrayado y subrayado: formato, se quitan
+            }
+            default -> {
+                return agregarControlNumerico(crudo, inicio, resultado);
+            }
+        }
+        return inicio + LARGO_CONTROL;
+    }
+
+    private static int agregarControlNumerico(String crudo, int inicio, StringBuilder resultado) {
+        boolean esNumerico = inicio + LARGO_CONTROL_NUMERICO <= crudo.length()
+                && esDecimal(crudo, inicio + 2, inicio + LARGO_CONTROL_NUMERICO);
+        if (!esNumerico) {
+            return inicio;
+        }
+        resultado.append((char) Integer.parseInt(crudo.substring(inicio + 2, inicio + LARGO_CONTROL_NUMERICO)));
+        return inicio + LARGO_CONTROL_NUMERICO;
+    }
+
+    private static boolean esDecimal(String texto, int desde, int hasta) {
+        for (int i = desde; i < hasta; i++) {
+            char c = texto.charAt(i);
+            if (c < '0' || c > '9') {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean esHexadecimal(String texto, int desde, int hasta) {

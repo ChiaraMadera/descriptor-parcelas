@@ -36,6 +36,36 @@ class TextoDxfTest {
         assertThat(TextoDxf.limpiarTexto("A\\U+00F1o \\P {x}")).isEqualTo("Año \\P {x}");
     }
 
+    @ParameterizedTest(name = "\"{0}\" → \"{1}\"")
+    @CsvSource(
+            delimiterString = " -> ",
+            value = {
+                "90%%d02 20            -> 90°02 20",
+                "52%%D02               -> 52°02",
+                "%%p0.05               -> ±0.05",
+                "%%c200                -> ⌀200",
+                "100%%%                -> 100%",
+                "%%uSubrayado%%u       -> Subrayado",
+                "%%065%%066            -> AB",
+                "%%32                  -> %%32",
+                "50%                   -> 50%",
+                "%%                    -> %%"
+            })
+    void decodificaLosCodigosDeControlEnTextos(String crudo, String esperado) {
+        assertThat(TextoDxf.limpiarTexto(crudo)).isEqualTo(esperado);
+    }
+
+    @Test
+    void decodificaLosCodigosDeControlEnMtext() {
+        assertThat(TextoDxf.limpiarMtext("RUMBO TA= N 62%%D00' E\\P{\\H2;%%p}0.05"))
+                .isEqualTo("RUMBO TA= N 62°00' E\n±0.05");
+    }
+
+    @Test
+    void enTextosSimplesLaBarraNoEsFormato() {
+        assertThat(TextoDxf.limpiarTexto("a\\Pb")).isEqualTo("a\\Pb");
+    }
+
     @Test
     void dejaIgualUnUnicodeIncompleto() {
         assertThat(TextoDxf.limpiarTexto("fin \\U+00")).isEqualTo("fin \\U+00");
