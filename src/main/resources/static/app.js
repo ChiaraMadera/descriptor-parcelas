@@ -1,0 +1,567 @@
+// Descriptor de parcelas: pantalla de la demo (docs/diseno/07-interfaz.md).
+// Sin frameworks: la parcela vive en `estado` y viaja a la API cuando hace falta.
+
+const API = {
+  analizar: 'api/planos/analizar',
+  descripcion: 'api/descripciones',
+  word: 'api/descripciones/docx',
+};
+
+/** Diferencia hasta la que la superficie calculada "coincide" con la escrita (RN-09, V-02). */
+const TOLERANCIA_SUPERFICIE_M2 = 1;
+
+const $ = (id) => document.getElementById(id);
+
+const estado = {
+  analisis: null,
+  indice: 0,
+  /** Un lindero por lado, en el orden de los vértices del análisis. */
+  linderos: [],
+  textoGenerado: null,
+};
+
+/** Como en las descripciones del Estudio: punto decimal y sin separador de miles (1500.09). */
+const metros = (valor) => Number(valor).toFixed(2);
+
+/** "42Has 5475.55m2", igual que la API y el texto de la descripción (RN-06). */
+function hectareas(metrosCuadrados) {
+  const centesimos = Math.round(Number(metrosCuadrados) * 100);
+  const has = Math.floor(centesimos / 1_000_000);
+  return `${has}Has ${((centesimos - has * 1_000_000) / 100).toFixed(2)}m2`;
+}
+
+// ------------------------------------------------------------------ Carga
+
+const zonaCarga = $('zona-carga');
+const entradaArchivo = $('archivo');
+
+entradaArchivo.addEventListener('change', () => {
+  const [archivo] = entradaArchivo.files;
+  if (archivo) analizar(archivo);
+  entradaArchivo.value = '';
+});
+
+zonaCarga.addEventListener('dragover', (evento) => {
+  if (!evento.dataTransfer?.types.includes('Files')) return;
+  evento.preventDefault();
+  evento.dataTransfer.dropEffect = 'copy';
+  zonaCarga.setAttribute('data-arrastrando', '');
+});
+
+zonaCarga.addEventListener('dragleave', (evento) => {
+  if (!zonaCarga.contains(evento.relatedTarget)) zonaCarga.removeAttribute('data-arrastrando');
+});
+
+zonaCarga.addEventListener('drop', (evento) => {
+  evento.preventDefault();
+  zonaCarga.removeAttribute('data-arrastrando');
+  const [archivo] = evento.dataTransfer.files;
+  if (archivo) analizar(archivo);
+});
+
+$('subir-otro').addEventListener('click', () => {
+  $('ficha').hidden = true;
+  $('carga').hidden = false;
+  $('subir-otro').hidden = true;
+  $('archivo-actual').hidden = true;
+  ocultarError();
+  entradaArchivo.click();
+});
+
+async function analizar(archivo) {
+  ocultarError();
+  $('leyendo').hidden = false;
+  zonaCarga.setAttribute('aria-busy', 'true');
+  try {
+    const datos = new FormData();
+    datos.append('archivo', archivo);
+    const respuesta = await fetch(API.analizar, { method: 'POST', body: datos });
+    const analisis = await leerRespuesta(respuesta);
+    mostrarAnalisis(analisis, archivo.name);
+  } catch (error) {
+    mostrarError(error.message);
+  } finally {
+    $('leyendo').hidden = true;
+    zonaCarga.removeAttribute('aria-busy');
+  }
+}
+
+function mostrarAnalisis(analisis, nombreArchivo) {
+  if (analisis.candidatos.length === 0) {
+    mostrarError(
+      [...analisis.avisos, 'Revisá que el contorno de la parcela esté dibujado con líneas cerradas y con los nombres de los vértices.']
+        .join(' '),
+    );
+    return;
+  }
+  estado.analisis = analisis;
+  $('carga').hidden = true;
+  $('ficha').hidden = false;
+  $('subir-otro').hidden = false;
+  $('archivo-actual').hidden = false;
+  $('archivo-actual').textContent = nombreArchivo;
+  $('archivo-actual').title = nombreArchivo;
+  dibujarCandidatos();
+  elegirCandidato(0);
+  $('plano-titulo').scrollIntoView({ block: 'nearest' });
+}
+
+// ------------------------------------------------------------- Candidatos
+
+function candidato() {
+  return estado.analisis.candidatos[estado.indice];
+}
+
+function dibujarCandidatos() {
+  const { candidatos } = estado.analisis;
+  const lista = $('candidatos-lista');
+  lista.replaceChildren();
+  $('candidatos').hidden = candidatos.length < 2;
+  candidatos.forEach((parcela, indice) => {
+    const opcion = document.createElement('label');
+    opcion.className = 'candidato';
+    const radio = document.createElement('input');
+    radio.type = 'radio';
+    radio.name = 'candidato';
+    radio.value = String(indice);
+    radio.className = 'visualmente-oculto';
+    radio.checked = indice === 0;
+    radio.addEventListener('change', () => elegirCandidato(indice));
+    const miniatura = crearSvg(parcela.vertices, { conNombres: false });
+    miniatura.setAttribute('aria-hidden', 'true');
+    const titulo = document.createElement('span');
+    titulo.className = 'candidato-titulo';
+    titulo.textContent = `${parcela.vertices.length} lados`;
+    const dato = document.createElement('span');
+    dato.className = 'candidato-dato';
+    dato.textContent = parcela.superficieCalculadaTexto;
+    opcion.append(radio, miniatura, titulo, dato);
+    lista.append(opcion);
+  });
+}
+
+function elegirCandidato(indice) {
+  estado.indice = indice;
+  const parcela = candidato();
+  estado.linderos = parcela.lados.map((lado) => lado.lindero ?? '');
+  estado.textoGenerado = null;
+  $('resultado').hidden = true;
+
+  const designacion = $('designacion');
+  if (parcela.designacion && !designacion.dataset.editada) {
+    designacion.value = `LOTE ${parcela.designacion}`;
+  }
+
+  const selector = $('vertice-inicial');
+  selector.replaceChildren(
+    ...parcela.vertices.map((vertice) => new Option(vertice.nombre, vertice.nombre)),
+  );
+  selector.value = parcela.vertices[0].nombre;
+
+  dibujarPlano();
+  dibujarSuperficies();
+  dibujarLados();
+}
+
+// ------------------------------------------------------------------ Plano
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+function crearSvg(vertices, { conNombres, inicial } = {}) {
+  const xs = vertices.map((v) => v.x);
+  const ys = vertices.map((v) => v.y);
+  const ancho = Math.max(...xs) - Math.min(...xs) || 1;
+  const alto = Math.max(...ys) - Math.min(...ys) || 1;
+  const lado = Math.max(ancho, alto);
+  const margen = lado * (conNombres ? 0.12 : 0.06);
+  const svg = document.createElementNS(SVG, 'svg');
+  // El eje y del plano crece hacia arriba; el del SVG, hacia abajo.
+  svg.setAttribute(
+    'viewBox',
+    [Math.min(...xs) - margen, -Math.max(...ys) - margen, ancho + 2 * margen, alto + 2 * margen].join(' '),
+  );
+  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+  const poligono = document.createElementNS(SVG, 'polygon');
+  poligono.setAttribute('class', 'poligono');
+  poligono.setAttribute('points', vertices.map((v) => `${v.x},${-v.y}`).join(' '));
+  svg.append(poligono);
+
+  if (conNombres) {
+    const centro = {
+      x: xs.reduce((a, b) => a + b, 0) / xs.length,
+      y: ys.reduce((a, b) => a + b, 0) / ys.length,
+    };
+    const radio = lado * 0.01;
+    const letra = lado * 0.05;
+    for (const vertice of vertices) {
+      const punto = document.createElementNS(SVG, 'circle');
+      punto.setAttribute('class', vertice.nombre === inicial ? 'vertice vertice-inicial' : 'vertice');
+      punto.setAttribute('cx', vertice.x);
+      punto.setAttribute('cy', -vertice.y);
+      punto.setAttribute('r', vertice.nombre === inicial ? radio * 1.6 : radio);
+      // Nombre hacia afuera del polígono, en la dirección desde el centro.
+      const dx = vertice.x - centro.x;
+      const dy = vertice.y - centro.y;
+      const distancia = Math.hypot(dx, dy) || 1;
+      const nombre = document.createElementNS(SVG, 'text');
+      nombre.setAttribute('class', 'vertice-nombre');
+      nombre.setAttribute('x', vertice.x + (dx / distancia) * letra * 1.1);
+      nombre.setAttribute('y', -vertice.y - (dy / distancia) * letra * 1.1);
+      nombre.setAttribute('font-size', letra);
+      nombre.setAttribute('text-anchor', 'middle');
+      nombre.setAttribute('dominant-baseline', 'central');
+      nombre.textContent = vertice.nombre;
+      svg.append(punto, nombre);
+    }
+  }
+  return svg;
+}
+
+function dibujarPlano() {
+  const parcela = candidato();
+  const inicial = $('vertice-inicial').value;
+  const nuevo = crearSvg(parcela.vertices, { conNombres: true, inicial });
+  nuevo.id = 'dibujo';
+  nuevo.setAttribute('role', 'img');
+  nuevo.setAttribute('aria-labelledby', 'dibujo-descripcion');
+  $('dibujo').replaceWith(nuevo);
+  const nombres = parcela.vertices.map((v) => v.nombre).join(', ');
+  const designacion = parcela.designacion ? ` Designación en el plano: ${parcela.designacion}.` : '';
+  $('dibujo-descripcion').textContent =
+    `Polígono de ${parcela.vertices.length} lados con los vértices ${nombres}. ` +
+    `La descripción empieza en ${inicial}, marcado relleno.${designacion}`;
+}
+
+// ------------------------------------------------------ Cuadro de superficies
+
+function dibujarSuperficies() {
+  const parcela = candidato();
+  const calculada = Number(parcela.superficieCalculada);
+  $('sup-calculada').textContent = parcela.superficieCalculadaTexto;
+  $('sup-calculada-m2').textContent = `${metros(calculada)} m²`;
+
+  const sello = $('sello');
+  sello.hidden = false;
+  sello.replaceChildren();
+  if (parcela.superficieDeclarada == null) {
+    $('sup-declarada').textContent = 'No figura';
+    $('sup-diferencia').textContent = 'El plano no tiene un texto "Sup." dentro del polígono.';
+    sello.dataset.estado = 'sin-dato';
+    sello.textContent = 'Sin superficie para comparar';
+    return;
+  }
+
+  const declarada = Number(parcela.superficieDeclarada);
+  const diferencia = calculada - declarada;
+  $('sup-declarada').textContent = hectareas(declarada);
+  $('sup-diferencia').textContent =
+    `${metros(declarada)} m² · diferencia ${diferencia >= 0 ? '+' : '−'}${metros(Math.abs(diferencia))} m²`;
+
+  const coincide = Math.abs(diferencia) <= TOLERANCIA_SUPERFICIE_M2;
+  sello.dataset.estado = coincide ? 'coincide' : 'revisar';
+  const detalle = document.createElement('span');
+  detalle.className = 'sello-detalle';
+  detalle.textContent = coincide ? 'Diferencia menor a 1 m²' : 'Diferencia mayor a 1 m²';
+  sello.append(coincide ? 'Coincide' : 'Revisar', detalle);
+}
+
+// --------------------------------------------------------- Cuadro de lados
+
+/** Los lados en el orden de la descripción: desde el vértice elegido. */
+function ordenDeRecorrido() {
+  const parcela = candidato();
+  const inicio = parcela.vertices.findIndex((v) => v.nombre === $('vertice-inicial').value);
+  const n = parcela.lados.length;
+  return Array.from({ length: n }, (_, i) => (inicio + i) % n);
+}
+
+function dibujarLados() {
+  const parcela = candidato();
+  const cuerpo = $('lados');
+  cuerpo.replaceChildren();
+  ordenDeRecorrido().forEach((indice, posicion) => {
+    const lado = parcela.lados[indice];
+    const fila = document.createElement('tr');
+
+    const nombre = document.createElement('th');
+    nombre.scope = 'row';
+    nombre.textContent = lado.nombre;
+
+    const medida = celda(`${metros(lado.medida)} m`, 'Medida', 'numero calculado');
+    const rumbo = celda(lado.rumbo, 'Rumbo', 'calculado');
+    const angulo = celda(parcela.angulos[indice], `Ángulo en ${lado.desde}`, 'numero calculado');
+    if (posicion === 0) {
+      // El ángulo del vértice inicial va al final del texto: "cerrando la figura con un ángulo de…".
+      const nota = document.createElement('span');
+      nota.className = 'nota-celda';
+      nota.textContent = 'va al cerrar la figura';
+      angulo.append(nota);
+    }
+
+    const lindero = document.createElement('td');
+    lindero.className = 'editable';
+    lindero.dataset.rotulo = 'Lindero';
+    const contenedor = document.createElement('div');
+    contenedor.className = 'lindero';
+    const entrada = document.createElement('input');
+    entrada.type = 'text';
+    entrada.id = `lindero-${indice}`;
+    entrada.value = estado.linderos[indice];
+    entrada.autocomplete = 'off';
+    entrada.setAttribute('aria-label', `Lindero del lado ${lado.nombre}`);
+    entrada.placeholder = 'Ej.: Camino público';
+    entrada.addEventListener('input', () => {
+      estado.linderos[indice] = entrada.value;
+      actualizarAvisos();
+      marcarDesactualizado();
+    });
+    contenedor.append(entrada);
+
+    if (posicion > 0) {
+      const anterior = ordenDeRecorrido()[posicion - 1];
+      const copiar = document.createElement('button');
+      copiar.type = 'button';
+      copiar.className = 'boton boton-secundario boton-mini';
+      copiar.setAttribute('aria-label', `Lindero del lado ${lado.nombre} igual al del lado ${parcela.lados[anterior].nombre}`);
+      copiar.title = 'Igual al anterior';
+      copiar.innerHTML = '<svg class="icono" aria-hidden="true"><use href="#i-repetir"/></svg>';
+      copiar.addEventListener('click', () => {
+        estado.linderos[indice] = estado.linderos[anterior];
+        entrada.value = estado.linderos[indice];
+        actualizarAvisos();
+        marcarDesactualizado();
+        entrada.focus();
+      });
+      contenedor.append(copiar);
+    }
+    lindero.append(contenedor);
+
+    fila.append(nombre, medida, rumbo, angulo, lindero);
+    cuerpo.append(fila);
+  });
+  actualizarAvisos();
+}
+
+function celda(texto, rotulo, clase) {
+  const td = document.createElement('td');
+  td.className = clase;
+  td.dataset.rotulo = rotulo;
+  td.textContent = texto;
+  return td;
+}
+
+$('vertice-inicial').addEventListener('change', () => {
+  dibujarPlano();
+  dibujarLados();
+  marcarDesactualizado();
+});
+
+// ------------------------------------------------------------------ Avisos
+
+function actualizarAvisos() {
+  const parcela = candidato();
+  const avisos = [...estado.analisis.avisos, ...parcela.avisos];
+  const sinLindero = estado.linderos.filter((lindero) => !lindero.trim()).length;
+  if (sinLindero > 0) {
+    avisos.push(
+      sinLindero === 1
+        ? 'Un lado no tiene lindero: se puede generar igual, pero el texto no lo va a nombrar.'
+        : `${sinLindero} lados no tienen lindero: se puede generar igual, pero el texto no los va a nombrar.`,
+    );
+  }
+  $('avisos').hidden = avisos.length === 0;
+  $('avisos-lista').replaceChildren(
+    ...avisos.map((aviso) => {
+      const item = document.createElement('li');
+      item.textContent = aviso;
+      return item;
+    }),
+  );
+}
+
+// ------------------------------------------------------- Datos y generación
+
+const formulario = $('formulario');
+
+for (const campo of formulario.querySelectorAll('input[data-error]')) {
+  // aria-invalid y el mensaje se sincronizan con :user-invalid (guía "validate-input-after-interaction").
+  const sincronizar = () => {
+    const invalido = campo.matches(':user-invalid');
+    if (invalido) campo.setAttribute('aria-invalid', 'true');
+    else campo.removeAttribute('aria-invalid');
+    const descripcion = (campo.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .filter((id) => id && id !== campo.dataset.error);
+    if (invalido) descripcion.push(campo.dataset.error);
+    if (descripcion.length) campo.setAttribute('aria-describedby', descripcion.join(' '));
+    else campo.removeAttribute('aria-describedby');
+  };
+  campo.addEventListener('blur', sincronizar);
+  campo.addEventListener('input', () => {
+    if (campo.validity.valid) sincronizar();
+  });
+}
+
+$('designacion').addEventListener('input', (evento) => {
+  evento.target.dataset.editada = 'true';
+});
+
+formulario.addEventListener('input', (evento) => {
+  if (!evento.target.closest('.tabla-lados')) marcarDesactualizado();
+});
+
+formulario.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  ocultarError();
+  if (!formulario.checkValidity()) {
+    const primero = formulario.querySelector(':invalid');
+    formulario.querySelectorAll('input[data-error]').forEach((campo) => campo.dispatchEvent(new Event('blur')));
+    primero?.focus();
+    return;
+  }
+  const boton = $('generar');
+  boton.disabled = true;
+  boton.textContent = 'Generando…';
+  try {
+    const respuesta = await fetch(API.descripcion, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(solicitud()),
+    });
+    const { texto } = await leerRespuesta(respuesta);
+    estado.textoGenerado = texto;
+    $('texto').textContent = texto;
+    $('resultado').hidden = false;
+    $('resultado').removeAttribute('data-desactualizado');
+    $('desactualizado').hidden = true;
+    $('texto').focus({ preventScroll: true });
+    $('resultado').scrollIntoView({ behavior: preferirMovimiento() ? 'smooth' : 'auto', block: 'start' });
+  } catch (error) {
+    mostrarError(error.message);
+  } finally {
+    boton.disabled = false;
+    boton.textContent = 'Generar descripción';
+  }
+});
+
+function solicitud() {
+  const parcela = candidato();
+  return {
+    parcela: {
+      encabezado: {
+        departamento: $('departamento').value.trim().toUpperCase(),
+        pedania: $('pedania').value.trim().toUpperCase(),
+        lugar: $('lugar').value.trim().toUpperCase() || null,
+        designacion: $('designacion').value.trim(),
+      },
+      vertices: parcela.vertices,
+      linderos: estado.linderos.map((lindero) => lindero.trim() || null),
+      verticeInicial: $('vertice-inicial').value,
+      superficieDeclarada: parcela.superficieDeclarada,
+    },
+    opciones: {
+      rumboEnTodosLosLados: $('rumbo-en-todos').checked,
+      agruparLinderos: $('agrupar').checked,
+    },
+  };
+}
+
+function marcarDesactualizado() {
+  if (!estado.textoGenerado || $('resultado').hidden) return;
+  $('resultado').setAttribute('data-desactualizado', '');
+  $('desactualizado').hidden = false;
+}
+
+// --------------------------------------------------------- Copiar y Word
+
+const temporizadores = new WeakMap();
+
+$('copiar').addEventListener('click', async (evento) => {
+  const boton = evento.currentTarget;
+  const aviso = $('copiar-aviso');
+  let mensaje;
+  try {
+    await navigator.clipboard.writeText($('texto').textContent);
+    mensaje = 'Texto copiado';
+  } catch {
+    mensaje = 'No se pudo copiar: seleccioná el texto y usá Ctrl+C';
+  }
+  clearTimeout(temporizadores.get(boton));
+  aviso.textContent = '';
+  requestAnimationFrame(() => {
+    aviso.textContent = mensaje;
+  });
+  temporizadores.set(
+    boton,
+    setTimeout(() => {
+      aviso.textContent = '';
+    }, 2500),
+  );
+});
+
+$('descargar').addEventListener('click', async (evento) => {
+  const boton = evento.currentTarget;
+  ocultarError();
+  if (!formulario.reportValidity()) return;
+  boton.setAttribute('aria-disabled', 'true');
+  try {
+    const { parcela, opciones } = solicitud();
+    const respuesta = await fetch(API.word, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parcelas: [parcela], opciones }),
+    });
+    if (!respuesta.ok) await leerRespuesta(respuesta);
+    const archivo = await respuesta.blob();
+    const enlace = document.createElement('a');
+    enlace.href = URL.createObjectURL(archivo);
+    enlace.download = nombreDelAdjunto(respuesta) ?? 'DESCRIPCION.docx';
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 10_000);
+  } catch (error) {
+    mostrarError(error.message);
+  } finally {
+    boton.removeAttribute('aria-disabled');
+  }
+});
+
+function nombreDelAdjunto(respuesta) {
+  const disposicion = respuesta.headers.get('Content-Disposition') ?? '';
+  const codificado = disposicion.match(/filename\*=UTF-8''([^;]+)/i);
+  if (codificado) return decodeURIComponent(codificado[1]);
+  const simple = disposicion.match(/filename="([^"]+)"/i);
+  return simple?.[1] ?? null;
+}
+
+// ------------------------------------------------------------------ Errores
+
+/** Devuelve el JSON de la respuesta, o lanza un error con el mensaje en español de la API. */
+async function leerRespuesta(respuesta) {
+  let cuerpo = null;
+  try {
+    cuerpo = await respuesta.json();
+  } catch {
+    // Respuesta sin JSON: se informa abajo.
+  }
+  if (respuesta.ok && cuerpo) return cuerpo;
+  if (cuerpo?.mensaje) {
+    const campos = cuerpo.campos?.length ? ` (${cuerpo.campos.join('; ')})` : '';
+    throw new Error(cuerpo.mensaje + campos);
+  }
+  throw new Error('No se pudo conectar con el programa. Revisá que esté abierto y volvé a intentar.');
+}
+
+function mostrarError(mensaje) {
+  $('error-texto').textContent = mensaje;
+  $('error').hidden = false;
+  $('error').scrollIntoView({ block: 'nearest', behavior: preferirMovimiento() ? 'smooth' : 'auto' });
+}
+
+function ocultarError() {
+  $('error').hidden = true;
+}
+
+function preferirMovimiento() {
+  return !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}

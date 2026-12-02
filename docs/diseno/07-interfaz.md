@@ -6,9 +6,16 @@
 
 Una sola pantalla, en español, para que la secretaria suba el plano, revise los datos y descargue la descripción sin ayuda.
 
-## Diseño
+## Diseño (implementado)
 
-`src/main/resources/static/`: `index.html`, `app.js`, `estilos.css`. HTML, CSS y JavaScript sin frameworks, servidos por el mismo Spring Boot en `http://localhost:8080`.
+`src/main/resources/static/`: `index.html`, `app.js`, `estilos.css` y `fuentes/` (Public Sans y EB Garamond, autoalojadas, licencia OFL). HTML, CSS y JavaScript sin frameworks, servidos por el mismo Spring Boot en `http://localhost:8080`.
+
+**Dirección visual: "la ficha catastral".** La identidad sale de la tarjeta del Estudio De Angelis (barra azul-carbón, logotipo en serif, la estación roja con sus visuales); la pantalla se arma como una cédula catastral: celdas blancas de hilo fino con rótulos en versalitas. El sistema completo está en `DESIGN.md` (raíz del proyecto) y el contexto del producto en `PRODUCT.md`. Se diseñó con las skills Impeccable y Modern Web Guidance.
+
+- Letra base de 18 px (la usuaria necesita letra grande) y cifras tabulares.
+- Lo calculado (medida, rumbo, ángulo) es texto; lo editable (linderos, encabezado) son campos.
+- **Cuadro de superficies:** compara la calculada con la escrita en el plano y estampa un sello: COINCIDE si difieren en menos de 1 m² (V-02), REVISAR si no.
+- Los números se muestran como en las descripciones del Estudio: punto decimal y sin separador de miles.
 
 ## Flujo en pantalla
 
