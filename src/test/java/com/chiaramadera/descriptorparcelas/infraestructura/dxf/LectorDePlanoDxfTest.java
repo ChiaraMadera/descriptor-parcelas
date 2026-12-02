@@ -214,6 +214,44 @@ class LectorDePlanoDxfTest {
     }
 
     @Test
+    void leeEntidadesConExtrusionEnorme() {
+        Dibujo dibujo = leer(DxfDePrueba.nuevo()
+                .crudo(0, "TEXT", 8, "0", 10, 5.0, 20, 6.0, 1, "E", 210, 0.0, 220, 0.0, 230, "1e200"));
+
+        assertThat(dibujo.textos().getFirst().posicion()).isEqualTo(new Punto(5, 6));
+    }
+
+    @Test
+    void convierteLasCoordenadasQueDesbordanEnPlanoInvalido() {
+        // Con la extrusión (1, 0, 1), x global = -0.707 * y + 0.707 * z: con y = -1.7e308 y z = 1.7e308 la suma
+        // supera el máximo de double y da infinito
+        DxfDePrueba dxf = DxfDePrueba.nuevo()
+                .crudo(
+                        0,
+                        "INSERT",
+                        8,
+                        "0",
+                        2,
+                        "Pm",
+                        10,
+                        0.0,
+                        20,
+                        "-1.7e308",
+                        30,
+                        "1.7e308",
+                        210,
+                        1.0,
+                        220,
+                        0.0,
+                        230,
+                        1.0);
+
+        assertThatThrownBy(() -> leer(dxf))
+                .isInstanceOf(PlanoInvalidoException.class)
+                .hasMessageContaining("fuera de rango");
+    }
+
+    @Test
     void rechazaUnaExtrusionNula() {
         DxfDePrueba dxf = DxfDePrueba.nuevo().crudo(0, "TEXT", 10, 0.0, 20, 0.0, 1, "E", 210, 0.0, 220, 0.0, 230, 0.0);
 

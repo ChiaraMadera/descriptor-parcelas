@@ -65,7 +65,13 @@ public class LectorDePlanoDxf implements LectorDePlano {
     @Override
     public Dibujo leer(InputStream archivo) {
         List<ParDxf> pares = LectorParesDxf.leer(leerBytes(archivo));
-        return new Traductor(pares).traducir(inicioDeEntidades(pares));
+        int inicio = inicioDeEntidades(pares);
+        try {
+            return new Traductor(pares).traducir(inicio);
+        } catch (IllegalArgumentException e) {
+            // Red de seguridad: el dominio rechazó un dato (por ejemplo, una coordenada que desbordó al convertirla)
+            throw new PlanoInvalidoException("El archivo DXF tiene coordenadas fuera de rango.", e);
+        }
     }
 
     private static byte[] leerBytes(InputStream archivo) {

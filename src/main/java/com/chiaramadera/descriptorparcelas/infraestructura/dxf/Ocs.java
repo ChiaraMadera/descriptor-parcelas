@@ -32,12 +32,7 @@ final class Ocs {
 
     /** @throws PlanoInvalidoException si la dirección de extrusión es el vector nulo */
     static Ocs deExtrusion(double x, double y, double z) {
-        double largo = Math.sqrt(x * x + y * y + z * z);
-        if (largo < TOLERANCIA) {
-            throw new PlanoInvalidoException(
-                    "El archivo DXF tiene una entidad con una dirección de extrusión inválida.");
-        }
-        double[] n = {x / largo, y / largo, z / largo};
+        double[] n = normalizarSinDesborde(x, y, z);
         if (Math.abs(n[0]) < TOLERANCIA && Math.abs(n[1]) < TOLERANCIA && n[2] > 0) {
             return GLOBAL;
         }
@@ -51,6 +46,25 @@ final class Ocs {
     /** Convierte un punto del OCS a coordenadas globales y descarta la altura. */
     Punto aGlobal(double x, double y, double z) {
         return new Punto(x * ejeX[0] + y * ejeY[0] + z * normal[0], x * ejeX[1] + y * ejeY[1] + z * normal[1]);
+    }
+
+    /**
+     * Normaliza la extrusión dividiendo primero por el componente más grande: así {@code x * x} no desborda con
+     * valores enormes como {@code 1e200}.
+     *
+     * @throws PlanoInvalidoException si la extrusión es nula o no es finita
+     */
+    private static double[] normalizarSinDesborde(double x, double y, double z) {
+        double mayor = Math.max(Math.abs(x), Math.max(Math.abs(y), Math.abs(z)));
+        if (!Double.isFinite(mayor) || mayor == 0) {
+            throw new PlanoInvalidoException(
+                    "El archivo DXF tiene una entidad con una dirección de extrusión inválida.");
+        }
+        double ex = x / mayor;
+        double ey = y / mayor;
+        double ez = z / mayor;
+        double largo = Math.sqrt(ex * ex + ey * ey + ez * ez);
+        return new double[] {ex / largo, ey / largo, ez / largo};
     }
 
     private static double[] productoVectorial(double[] a, double[] b) {
