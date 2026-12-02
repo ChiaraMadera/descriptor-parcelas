@@ -13,6 +13,8 @@ final class AsignacionOptima {
     /**
      * @param costo matriz de filas × columnas, con filas ≤ columnas y valores finitos
      * @return para cada fila, la columna asignada
+     * @throws IllegalArgumentException si hay menos columnas que filas, algún costo no es finito o los costos son tan
+     *     grandes que las cuentas desbordan
      */
     static int[] resolver(double[][] costo) {
         int filas = costo.length;
@@ -23,6 +25,7 @@ final class AsignacionOptima {
         if (columnas < filas) {
             throw new IllegalArgumentException("Hacen falta al menos tantas columnas como filas");
         }
+        validarCostos(costo, columnas);
         // Potenciales y emparejamiento con índices desde 1; la columna 0 es auxiliar.
         double[] u = new double[filas + 1];
         double[] v = new double[columnas + 1];
@@ -60,6 +63,10 @@ final class AsignacionOptima {
                         minimo[c] -= delta;
                     }
                 }
+                if (siguiente == 0) {
+                    // Solo pasa si los costos reducidos desbordan a infinito: sin esta salida el ciclo no termina.
+                    throw new IllegalArgumentException("Los costos son demasiado grandes para compararlos");
+                }
                 columnaLibre = siguiente;
             } while (filaDe[columnaLibre] != 0);
             do {
@@ -75,5 +82,18 @@ final class AsignacionOptima {
             }
         }
         return columnaDe;
+    }
+
+    private static void validarCostos(double[][] costo, int columnas) {
+        for (double[] fila : costo) {
+            if (fila.length != columnas) {
+                throw new IllegalArgumentException("Todas las filas tienen que tener la misma cantidad de columnas");
+            }
+            for (double valor : fila) {
+                if (!Double.isFinite(valor)) {
+                    throw new IllegalArgumentException("Los costos tienen que ser números finitos");
+                }
+            }
+        }
     }
 }
