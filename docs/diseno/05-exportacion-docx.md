@@ -6,30 +6,38 @@
 
 Descargar la descripción como `.docx`, listo para guardar o pegar, como pidió la secretaria ("que se pueda guardar como documento").
 
-## Diseño
+## Diseño (implementado)
 
-Puerto `ExportadorDeDescripcion` en `aplicacion.puertos`; adaptador `ExportadorDocx` en `infraestructura.docx`, que implementa el puerto. Dependencia: `org.apache.poi:poi-ooxml`.
+Puerto `ExportadorDeDescripcion` en `aplicacion.puertos`; adaptador `ExportadorDocx` en `infraestructura.docx`, que implementa el puerto. Dependencia: `org.apache.poi:poi-ooxml`. El caso de uso `ExportarDescripcion` (en `aplicacion`) redacta cada lote con `GeneradorDescripcion` y se lo pasa al exportador.
 
 ```java
 // aplicacion.puertos
 public interface ExportadorDeDescripcion {
     byte[] exportar(List<DescripcionLote> descripciones);
+    String nombreDeArchivo(String designacion);              // con la extensión del formato
 }
+public record DescripcionLote(String titulo, String texto) {} // titulo: "LOTE 1234-5678"
+
+// aplicacion
+public final class ExportarDescripcion {
+    public ExportarDescripcion(ExportadorDeDescripcion exportador);
+    public ArchivoExportado exportar(List<Parcela> parcelas, OpcionesDescripcion opciones);
+}
+public record ArchivoExportado(String nombre, byte[] contenido) {}
 
 // infraestructura.docx
-public final class ExportadorDocx implements ExportadorDeDescripcion {
-    public byte[] exportar(List<DescripcionLote> descripciones);
-}
-
-public record DescripcionLote(String titulo, String texto) {}  // titulo: "LOTE 1234-5678"
+public final class ExportadorDocx implements ExportadorDeDescripcion { … }
 ```
+
+- El título de cada lote es la designación de su encabezado; si un lote no tiene encabezado, `IllegalArgumentException`.
+- El nombre del archivo sale de la designación del primer lote.
 
 ## Reglas
 
 1. Por cada lote: un párrafo de título en negrita (la designación) y, debajo, el texto en un solo párrafo justificado.
-2. Fuente Calibri 11, márgenes de 2.5 cm. Se ajusta cuando la oficina pase un Word de referencia (pregunta abierta).
+2. Hoja A4, fuente Calibri 11, márgenes de 2.5 cm (1418 twips). Se ajusta cuando la oficina pase un Word de referencia (pregunta abierta).
 3. Si hay varios lotes, van uno tras otro en el mismo documento, separados por una línea en blanco, como en los ejemplos de subdivisión.
-4. Nombre del archivo sugerido: `DESCRIPCION_{designacion}.docx`, con los caracteres no válidos reemplazados por `_`.
+4. Nombre del archivo sugerido: `DESCRIPCION_{designacion}.docx`; todo lo que no sea letra, número, guion o punto se reemplaza por `_`.
 
 ## Criterios de aceptación
 
