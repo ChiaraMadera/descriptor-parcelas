@@ -91,19 +91,21 @@ public class LectorDePlanoDxf implements LectorDePlano {
         }
     }
 
-    /** Lee como máximo un byte más que el límite: alcanza para saber si se pasa, sin cargar todo en memoria. */
+    /**
+     * Lee hasta el límite y, si lo alcanzó justo, prueba leer un byte más para saber si el archivo sigue. No carga en
+     * memoria más que el límite, y no suma 1 al límite (con {@code Integer.MAX_VALUE} desbordaría).
+     */
     private byte[] leerBytes(InputStream archivo) {
-        byte[] contenido;
         try {
-            contenido = archivo.readNBytes(tamanoMaximoBytes + 1);
+            byte[] contenido = archivo.readNBytes(tamanoMaximoBytes);
+            if (contenido.length == tamanoMaximoBytes && archivo.read() != -1) {
+                throw new PlanoInvalidoException(
+                        "El archivo supera el tamaño máximo de %d MB.".formatted(tamanoMaximoBytes / (1024 * 1024)));
+            }
+            return contenido;
         } catch (IOException e) {
             throw new PlanoInvalidoException("No se pudo leer el archivo.", e);
         }
-        if (contenido.length > tamanoMaximoBytes) {
-            throw new PlanoInvalidoException(
-                    "El archivo supera el tamaño máximo de %d MB.".formatted(tamanoMaximoBytes / (1024 * 1024)));
-        }
-        return contenido;
     }
 
     /** Posición del primer par dentro de la sección ENTITIES. */

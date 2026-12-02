@@ -35,13 +35,17 @@ final class DxfDePrueba {
     }
 
     InputStream comoArchivo() {
+        return new ByteArrayInputStream(comoBytes());
+    }
+
+    byte[] comoBytes() {
         String texto = pares(0, "SECTION", 2, "HEADER")
                 + encabezado
                 + pares(0, "ENDSEC")
                 + pares(0, "SECTION", 2, "ENTITIES")
                 + entidades
                 + pares(0, "ENDSEC", 0, "EOF");
-        return new ByteArrayInputStream(texto.getBytes(codificacion));
+        return texto.getBytes(codificacion);
     }
 
     private static String pares(Object... codigosYValores) {

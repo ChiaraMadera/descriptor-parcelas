@@ -380,7 +380,25 @@ class LectorDePlanoDxfTest {
         ByteArrayInputStream enorme = new ByteArrayInputStream(new byte[5 * 1024 * 1024]);
 
         assertThatThrownBy(() -> conLimite.leer(enorme)).isInstanceOf(PlanoInvalidoException.class);
-        assertThat(enorme.available()).isEqualTo(4 * 1024 * 1024 - 1);
+        assertThat(enorme.available()).isEqualTo(4 * 1024 * 1024 - 1); // leyó el límite y un byte de prueba
+    }
+
+    @Test
+    void aceptaUnArchivoDeExactamenteElTamanoMaximo() {
+        byte[] dxf = DxfDePrueba.nuevo().linea(0, 0, 1, 1, "0").comoBytes();
+        LectorDePlanoDxf justo = new LectorDePlanoDxf(dxf.length);
+
+        assertThat(justo.leer(new ByteArrayInputStream(dxf)).segmentos()).hasSize(1);
+    }
+
+    @Test
+    void aceptaElLimiteMasGrandePosible() {
+        LectorDePlanoDxf sinLimitePractico = new LectorDePlanoDxf(Integer.MAX_VALUE);
+
+        assertThat(sinLimitePractico
+                        .leer(DxfDePrueba.nuevo().linea(0, 0, 1, 1, "0").comoArchivo())
+                        .segmentos())
+                .hasSize(1);
     }
 
     @Test
