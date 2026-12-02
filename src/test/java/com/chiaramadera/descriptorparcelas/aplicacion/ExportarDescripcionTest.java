@@ -6,13 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.DescripcionLote;
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.ExportadorDeDescripcion;
 import com.chiaramadera.descriptorparcelas.dominio.descripcion.OpcionesDescripcion;
-import com.chiaramadera.descriptorparcelas.dominio.geometria.CalculadoraGeometrica;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
-import com.chiaramadera.descriptorparcelas.dominio.modelo.Parcela;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Vertice;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -21,17 +18,17 @@ class ExportarDescripcionTest {
     private final ExportadorDePrueba exportador = new ExportadorDePrueba();
     private final ExportarDescripcion exportar = new ExportarDescripcion(exportador);
 
-    private static Parcela lote(String designacion, double x) {
-        return new CalculadoraGeometrica()
-                .construir(
-                        new DatosEncabezado("CORDOBA", "TEST", null, designacion),
-                        List.of(
-                                new Vertice("A", x, 100),
-                                new Vertice("B", x + 200, 100),
-                                new Vertice("C", x + 200, 0),
-                                new Vertice("D", x, 0)),
-                        Arrays.asList(null, null, null, null),
-                        null);
+    private static ParcelaEditada lote(String designacion, double x) {
+        return new ParcelaEditada(
+                new DatosEncabezado("CORDOBA", "TEST", null, designacion),
+                List.of(
+                        new Vertice("A", x, 100),
+                        new Vertice("B", x + 200, 100),
+                        new Vertice("C", x + 200, 0),
+                        new Vertice("D", x, 0)),
+                List.of(),
+                null,
+                null);
     }
 
     @Test
@@ -56,25 +53,29 @@ class ExportarDescripcionTest {
 
     @Test
     void necesitaAlMenosUnLote() {
-        List<Parcela> ninguna = List.of();
+        List<ParcelaEditada> ninguna = List.of();
 
         assertThatThrownBy(() -> exportar.exportar(ninguna, OpcionesDescripcion.POR_DEFECTO))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void cadaLoteNecesitaSuEncabezado() {
-        Parcela sinEncabezado = new CalculadoraGeometrica()
-                .construir(
-                        null,
-                        List.of(new Vertice("A", 0, 0), new Vertice("B", 0, 10), new Vertice("C", 10, 0)),
-                        Arrays.asList(null, null, null),
-                        null);
-        List<Parcela> parcelas = List.of(sinEncabezado);
+    void rechazaUnLoteQueNoFormaUnaParcela() {
+        ParcelaEditada repetidos = new ParcelaEditada(
+                new DatosEncabezado("CORDOBA", "TEST", null, "LOTE 1-1"),
+                List.of(
+                        new Vertice("A", 0, 0),
+                        new Vertice("B", 0, 10),
+                        new Vertice("A", 10, 10),
+                        new Vertice("D", 10, 0)),
+                List.of(),
+                null,
+                null);
+        List<ParcelaEditada> parcelas = List.of(repetidos);
 
         assertThatThrownBy(() -> exportar.exportar(parcelas, OpcionesDescripcion.POR_DEFECTO))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("encabezado");
+                .hasMessageContaining("repetido");
     }
 
     @Test
