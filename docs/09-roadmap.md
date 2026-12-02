@@ -5,8 +5,8 @@ Forma de trabajo acordada con la oficina: entregar una demo básica, que la revi
 | Fase | Objetivo | Historias | Diseño | Entregable | Estado |
 |------|----------|-----------|--------|-----------|--------|
 | 0 | Relevamiento y documentación | — | — | Esta carpeta `docs/` | En curso |
-| 1 | Modelo y cálculos | HU-04 (parcial) | [01](diseno/01-modelo-dominio.md), [02](diseno/02-calculos-geometricos.md) | Tests unitarios en verde | Pendiente |
-| 2 | Lectura de DXF | HU-01, HU-02, HU-03 | [03](diseno/03-lectura-dxf.md) | Parcela detectada desde los fixtures | Pendiente |
+| 1 | Modelo y cálculos | HU-04 (parcial) | [01](diseno/01-modelo-dominio.md), [02](diseno/02-calculos-geometricos.md) | Tests unitarios en verde | Hecho |
+| 2 | Lectura de DXF | HU-01, HU-02, HU-03 | [03](diseno/03-lectura-dxf.md) | Parcela detectada desde los fixtures | Hecho |
 | 3 | Generación y Word | HU-07, HU-08 | [04](diseno/04-generador-descripcion.md), [05](diseno/05-exportacion-docx.md) | Texto y .docx | Pendiente |
 | 4 | API y pantalla | HU-04, HU-05, HU-06 | [06](diseno/06-api.md), [07](diseno/07-interfaz.md) | **Demo** para la oficina | Pendiente |
 | 5 | Ajustes por devolución de la oficina | según revisión | — | Demo revisada | — |
