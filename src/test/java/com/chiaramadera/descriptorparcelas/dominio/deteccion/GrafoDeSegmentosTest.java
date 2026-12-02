@@ -52,6 +52,30 @@ class GrafoDeSegmentosTest {
     }
 
     @Test
+    void unaCadenaDeExtremosCercanosNoCierraUnHuecoMasGrandeQueLaTolerancia() {
+        // 10.0 y 10.4 están a 0.4 m, 10.4 y 10.8 también, pero 10.0 y 10.8 están a 0.8 m.
+        GrafoDeSegmentos grafo = new GrafoDeSegmentos(
+                List.of(segmento(10, 0, 10, -10), segmento(10.4, 0, 10.4, 10), segmento(10.8, 0, 20, 0)), 0.05);
+
+        grafo.cerrarHuecos(0.5);
+
+        int unidos = nodoEn(grafo, 10, 0);
+        assertThat(grafo.grado(unidos)).isEqualTo(2);
+        assertThat(grafo.grado(nodoEn(grafo, 10.8, 0))).isEqualTo(1);
+        assertThat(grafo.largoDelHueco(unidos, nodoEn(grafo, 10.4, 10))).isCloseTo(0.4, within(1e-9));
+    }
+
+    @Test
+    void juntaTresExtremosSiTodosEstanCercaEntreSi() {
+        GrafoDeSegmentos grafo = new GrafoDeSegmentos(
+                List.of(segmento(10, 0, 10, -10), segmento(10.3, 0, 20, 0), segmento(10.15, 0.2, 10.15, 10)), 0.05);
+
+        grafo.cerrarHuecos(0.5);
+
+        assertThat(grafo.grado(nodoEn(grafo, 10, 0))).isEqualTo(3);
+    }
+
+    @Test
     void pegaUnExtremoSueltoALaEsquinaCercana() {
         GrafoDeSegmentos grafo = new GrafoDeSegmentos(
                 List.of(segmento(0, 0, 10, 0), segmento(10, 0, 10, 10), segmento(10.2, 0.1, 20, 5)), 0.05);
@@ -83,6 +107,95 @@ class GrafoDeSegmentosTest {
         int punta = nodoEn(grafo, 0.2, 10);
         assertThat(grafo.grado(punta)).isEqualTo(3);
         assertThat(grafo.largoDelHueco(punta, nodoEn(grafo, 30, 10))).isCloseTo(0.2, within(1e-9));
+    }
+
+    @Test
+    void unExtremoSueltoSeUneALaLineaQueTocaYNoAOtraCercanaSinImportarElOrden() {
+        // La división termina justo sobre A (x = 0) y queda a 0.30 m de B, paralela (x = -0.3).
+        List<Segmento> lineaA = conPies(0, 5, "A");
+        List<Segmento> lineaB = conPies(-0.3, -5, "B");
+        Segmento division = segmento(0, 10, 30, 10, "DIVISION");
+
+        for (List<List<Segmento>> orden : List.of(
+                List.of(lineaA, lineaB, List.of(division)),
+                List.of(lineaB, lineaA, List.of(division)),
+                List.of(List.of(division), lineaB, lineaA))) {
+            GrafoDeSegmentos grafo =
+                    new GrafoDeSegmentos(orden.stream().flatMap(List::stream).toList(), 0.05);
+            grafo.cerrarHuecos(0.5);
+
+            int punta = nodoEn(grafo, 0, 10);
+            assertThat(grafo.grado(punta)).isEqualTo(3);
+            assertThat(grafo.capas(punta)).isEqualTo(Set.of("A", "DIVISION"));
+        }
+    }
+
+    @Test
+    void unExtremoSueltoEntreDosLineasSeUneSoloALaMasCercana() {
+        List<Segmento> cerca = conPies(-0.2, -5, "CERCA");
+        List<Segmento> lejos = conPies(0.4, 5, "LEJOS");
+        Segmento division = segmento(0, 10, -30, 10, "DIVISION");
+
+        for (List<List<Segmento>> orden :
+                List.of(List.of(cerca, lejos, List.of(division)), List.of(lejos, cerca, List.of(division)))) {
+            GrafoDeSegmentos grafo =
+                    new GrafoDeSegmentos(orden.stream().flatMap(List::stream).toList(), 0.05);
+            grafo.cerrarHuecos(0.5);
+
+            assertThat(grafo.capas(nodoEn(grafo, 0, 10))).isEqualTo(Set.of("CERCA", "DIVISION"));
+        }
+    }
+
+    /**
+     * Una línea vertical en {@code x}, de 0 a 20, con un pie horizontal de {@code desplazamiento} en cada punta: así sus puntas no
+     * quedan sueltas y no se unen a las líneas vecinas.
+     */
+    private static List<Segmento> conPies(double x, double desplazamiento, String capa) {
+        return List.of(
+                segmento(x, 0, x, 20, capa),
+                segmento(x, 0, x + desplazamiento, 0, capa),
+                segmento(x, 20, x + desplazamiento, 20, capa));
+    }
+
+    @Test
+    void ordenaLasUnionesEnTPorSuAvanceALoLargoDeLaLinea() {
+        // P está antes que Q sobre la línea, pero más lejos del inicio porque queda 0.49 m al costado.
+        GrafoDeSegmentos grafo = new GrafoDeSegmentos(
+                List.of(
+                        segmento(0, 0, 10, 0),
+                        segmento(0, 0, 0, -10),
+                        segmento(1.0, 0.49, 1.0, 10),
+                        segmento(1.11, 0, 1.11, -10)),
+                0.05);
+
+        grafo.cerrarHuecos(0.5);
+
+        int inicio = nodoEn(grafo, 0, 0);
+        int p = nodoEn(grafo, 1.0, 0.49);
+        int q = nodoEn(grafo, 1.11, 0);
+        assertThat(grafo.vecinos(inicio).contains(p)).isTrue();
+        assertThat(grafo.vecinos(p).contains(q)).isTrue();
+        assertThat(grafo.vecinos(q).contains(nodoEn(grafo, 10, 0))).isTrue();
+        assertThat(grafo.vecinos(inicio).contains(q)).isFalse();
+    }
+
+    @Test
+    void unaLineaQueSeMueveDosVecesConservaElHuecoMasGrande() {
+        // Primero su punta izquierda se une a otro extremo suelto a 0.40 m; después la derecha, a una esquina a 0.20 m.
+        GrafoDeSegmentos grafo = new GrafoDeSegmentos(
+                List.of(
+                        segmento(-0.4, 0, -0.4, -10),
+                        segmento(0, 0, 10, 0),
+                        segmento(10.2, 0, 10.2, 10),
+                        segmento(10.2, 0, 20, 0)),
+                0.05);
+
+        grafo.cerrarHuecos(0.5);
+
+        int izquierda = nodoEn(grafo, -0.4, 0);
+        int derecha = nodoEn(grafo, 10.2, 0);
+        assertThat(grafo.vecinos(izquierda).contains(derecha)).isTrue();
+        assertThat(grafo.largoDelHueco(izquierda, derecha)).isCloseTo(0.4, within(1e-9));
     }
 
     @Test

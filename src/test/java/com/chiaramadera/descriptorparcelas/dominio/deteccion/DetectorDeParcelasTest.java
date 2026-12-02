@@ -94,6 +94,57 @@ class DetectorDeParcelasTest {
     }
 
     @Test
+    void siLaLineaMasDerechaNoLlegaAUnVerticePruebaLaSiguiente() {
+        // El lado D-C está partido en (50, 0.4); desde ahí salen dos líneas sin salida, más derechas que el lado.
+        Dibujo dibujo = new Plano()
+                .linea("LIMITE", 0, 0, 50, 0.4)
+                .linea("LIMITE", 50, 0.4, 100, 0)
+                .linea("LIMITE", 100, 0, 100, 100)
+                .linea("LIMITE", 100, 100, 0, 100)
+                .linea("LIMITE", 0, 100, 0, 0)
+                .linea("0", 50, 0.4, 95, 0.76)
+                .linea("0", 50, 0.4, 5, 0.76)
+                .nombresDeCuadrado()
+                .dibujo();
+
+        assertThat(detector.detectar(dibujo).candidatos().getFirst().nombres()).containsExactly("A", "B", "C", "D");
+    }
+
+    @Test
+    void unaLineaHaciaAdentroQueTerminaEnUnVerticeNoArruinaLaParcela() {
+        // E es una esquina (llegan dos líneas), pero el camino desde A termina ahí.
+        Dibujo dibujo = cuadradoConNombres()
+                .linea("0", 0, 100, 30, 70)
+                .linea("0", 30, 70, 40, 70)
+                .etiqueta("E", 32, 68)
+                .dibujo();
+
+        ResultadoDeteccion resultado = detector.detectar(dibujo);
+
+        assertThat(resultado.candidatos()).hasSize(1);
+        assertThat(resultado.candidatos().getFirst().nombres()).containsExactly("A", "B", "C", "D");
+    }
+
+    @Test
+    void unaIslaUnidaAlContornoPorUnaLineaNoArruinaLaParcela() {
+        Dibujo dibujo = cuadradoConNombres()
+                .linea("0", 0, 100, 40, 60)
+                .poligono("0", 40, 60, 60, 60, 60, 40, 40, 40)
+                .etiqueta("E", 38, 62)
+                .etiqueta("F", 62, 62)
+                .etiqueta("G", 62, 38)
+                .etiqueta("H", 38, 38)
+                .dibujo();
+
+        List<Candidato> candidatos = detector.detectar(dibujo).candidatos();
+
+        assertThat(candidatos)
+                .extracting(Candidato::nombres)
+                .containsOnly(List.of("A", "B", "C", "D"), List.of("E", "F", "G", "H"));
+        assertThat(candidatos).hasSize(2);
+    }
+
+    @Test
     void unaLineaQuebradaEntreDosVerticesNoEsUnLado() {
         // Un alambrado interior une B con D doblando en (60, 40): no debe partir la parcela en dos.
         Dibujo dibujo = cuadradoConNombres()
@@ -143,6 +194,24 @@ class DetectorDeParcelasTest {
     }
 
     @Test
+    void preferirLaCapaDelPerimetroNoDejaEtiquetasSinEsquina() {
+        // "7" alcanza la esquina C del perímetro (más cerca) y una esquina de un alambrado; "C" solo alcanza su
+        // esquina. Si "7" se quedara con C, "C" quedaría sin esquina: la mejor solución nombra las dos.
+        Dibujo dibujo = new Plano()
+                .poligono("LIMITE", 0, 0, 100, 0, 100, 100, 0, 100)
+                .etiqueta("A", -2, 102)
+                .etiqueta("B", 102, 102)
+                .etiqueta("C", 103, -2.5)
+                .etiqueta("D", -2, -2)
+                .linea("ALAMBRADO", 99, -3.5, 80, -3.5)
+                .linea("ALAMBRADO", 99, -3.5, 99, -30)
+                .etiqueta("7", 101, -1)
+                .dibujo();
+
+        assertThat(detector.detectar(dibujo).candidatos().getFirst().nombres()).containsExactly("A", "B", "C", "D");
+    }
+
+    @Test
     void ordenaPrimeroLosCandidatosQueCoincidenConSuSuperficieEscrita() {
         Dibujo dibujo = new Plano()
                 .poligono("LIMITE", 0, 0, 100, 0, 100, 100, 0, 100)
@@ -162,6 +231,22 @@ class DetectorDeParcelasTest {
         assertThat(candidatos)
                 .extracting(Candidato::nombres)
                 .containsExactly(List.of("A", "B", "C", "D"), List.of("E", "F", "G", "H", "I"));
+    }
+
+    @Test
+    void dosParcelasSeparadasConLosMismosNombresSonDosCandidatos() {
+        Dibujo dibujo = cuadradoConNombres()
+                .poligono("LIMITE", 500, 0, 600, 0, 600, 100, 500, 100)
+                .etiqueta("A", 498, 102)
+                .etiqueta("B", 602, 102)
+                .etiqueta("C", 602, -2)
+                .etiqueta("D", 498, -2)
+                .dibujo();
+
+        List<Candidato> candidatos = detector.detectar(dibujo).candidatos();
+
+        assertThat(candidatos).hasSize(2);
+        assertThat(candidatos).extracting(c -> c.vertices().getFirst().x()).containsOnly(0.0, 500.0);
     }
 
     @Test

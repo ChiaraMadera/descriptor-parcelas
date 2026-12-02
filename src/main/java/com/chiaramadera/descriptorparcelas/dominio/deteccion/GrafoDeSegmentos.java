@@ -4,13 +4,16 @@ import com.chiaramadera.descriptorparcelas.dominio.dibujo.Punto;
 import com.chiaramadera.descriptorparcelas.dominio.dibujo.Segmento;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Grafo cuyos nodos son los extremos de los segmentos. Dos extremos a menos de la tolerancia de unión son el mismo nodo.
@@ -38,9 +41,9 @@ final class GrafoDeSegmentos {
 
     /**
      * Fusiona los extremos sueltos (nodos con un solo vecino) que están a menos de la tolerancia de hueco: en los planos
-     * reales hay líneas que no llegan a tocarse por centímetros. Todos los extremos sueltos cercanos entre sí pasan a
-     * ser un solo nodo, porque en un vértice pueden juntarse más de dos líneas (los dos lados de la parcela y el lado
-     * de una vecina). Las aristas movidas registran el largo del hueco que se cerró.
+     * reales hay líneas que no llegan a tocarse por centímetros. Los extremos sueltos que están todos a menos de la
+     * tolerancia entre sí pasan a ser un solo nodo, porque en un vértice pueden juntarse más de dos líneas (los dos
+     * lados de la parcela y el lado de una vecina). Las aristas movidas registran el largo del hueco que se cerró.
      */
     void cerrarHuecos(double toleranciaHueco) {
         List<Integer> sueltos = new ArrayList<>();
@@ -53,32 +56,44 @@ final class GrafoDeSegmentos {
                         .add(i);
             }
         }
-        Map<Integer, Integer> representante = new HashMap<>();
-        for (int a : sueltos) {
-            representante.put(a, a);
-        }
+        record Par(int a, int b, double distancia) {}
+        List<Par> pares = new ArrayList<>();
         for (int a : sueltos) {
             Celda celda = celdaDe(nodos.get(a), toleranciaHueco);
             for (long dx = -1; dx <= 1; dx++) {
                 for (long dy = -1; dy <= 1; dy++) {
                     for (int b : grillaDeSueltos.getOrDefault(new Celda(celda.x() + dx, celda.y() + dy), List.of())) {
-                        if (b != a && nodos.get(a).distanciaA(nodos.get(b)) <= toleranciaHueco) {
-                            juntarGrupos(representante, a, b);
+                        double distancia = nodos.get(a).distanciaA(nodos.get(b));
+                        if (a < b && distancia <= toleranciaHueco) {
+                            pares.add(new Par(a, b, distancia));
                         }
                     }
                 }
             }
         }
-        Map<Integer, List<Integer>> grupos = new HashMap<>();
+        // Se juntan primero los extremos más cercanos. Dos grupos se juntan solo si todos sus extremos quedan a menos
+        // de la tolerancia entre sí: una cadena de extremos separados de a 0,4 m no cierra un hueco de 0,8 m.
+        pares.sort(Comparator.comparingDouble(Par::distancia));
+        Map<Integer, List<Integer>> grupoDe = new HashMap<>();
         for (int nodo : sueltos) {
-            grupos.computeIfAbsent(raiz(representante, nodo), r -> new ArrayList<>())
-                    .add(nodo);
+            grupoDe.put(nodo, new ArrayList<>(List.of(nodo)));
         }
-        for (Map.Entry<Integer, List<Integer>> grupo : grupos.entrySet()) {
-            double hueco = mayorDistancia(grupo.getValue());
-            for (int nodo : grupo.getValue()) {
-                if (nodo != grupo.getKey()) {
-                    fusionar(nodo, grupo.getKey(), hueco);
+        for (Par par : pares) {
+            List<Integer> grupoA = grupoDe.get(par.a());
+            List<Integer> grupoB = grupoDe.get(par.b());
+            if (grupoA != grupoB && todosCerca(grupoA, grupoB, toleranciaHueco)) {
+                grupoA.addAll(grupoB);
+                grupoB.forEach(nodo -> grupoDe.put(nodo, grupoA));
+            }
+        }
+        Set<List<Integer>> grupos = Collections.newSetFromMap(new IdentityHashMap<>());
+        grupos.addAll(grupoDe.values());
+        for (List<Integer> grupo : grupos) {
+            int destino = grupo.stream().mapToInt(Integer::intValue).min().orElseThrow();
+            double hueco = mayorDistancia(grupo);
+            for (int nodo : grupo) {
+                if (nodo != destino) {
+                    fusionar(nodo, destino, hueco);
                 }
             }
         }
@@ -147,27 +162,67 @@ final class GrafoDeSegmentos {
         for (int i = 0; i < porX.length; i++) {
             xs[i] = nodos.get(porX[i]).x();
         }
-        for (Arista arista : List.copyOf(capasDeArista.keySet())) {
+        // Primero se decide todo con el grafo como está y después se parte: así el resultado no depende del orden en
+        // que
+        // se recorren las líneas.
+        Map<Arista, List<Integer>> cortes = new HashMap<>();
+        Map<Integer, Arista> lineaMasCercana = new HashMap<>();
+        Map<Integer, Double> desvioMasCercano = new HashMap<>();
+        for (Arista arista : capasDeArista.keySet()) {
             Punto a = nodos.get(arista.menor());
             Punto b = nodos.get(arista.mayor());
             int desde = primeroMayorOIgual(xs, Math.min(a.x(), b.x()) - toleranciaHueco);
-            List<Integer> sobreLaLinea = new ArrayList<>();
             for (int i = desde; i < xs.length && xs[i] <= Math.max(a.x(), b.x()) + toleranciaHueco; i++) {
                 int nodo = porX[i];
                 double desvio = desvioSobre(arista, nodo);
-                double tolerancia = grado(nodo) == 1 ? toleranciaHueco : toleranciaUnion;
-                if (!vecinos.get(nodo).isEmpty() && desvio <= tolerancia) {
-                    sobreLaLinea.add(nodo);
-                    if (grado(nodo) == 1 && desvio > toleranciaUnion) {
-                        int punta = vecinos.get(nodo).iterator().next();
-                        puentes.merge(new Arista(nodo, punta), desvio, Math::max);
-                    }
+                if (vecinos.get(nodo).isEmpty() || desvio > toleranciaHueco) {
+                    continue;
+                }
+                if (desvio <= toleranciaUnion) {
+                    cortes.computeIfAbsent(arista, x -> new ArrayList<>()).add(nodo);
+                } else if (grado(nodo) == 1
+                        && esMasCercana(arista, desvio, lineaMasCercana.get(nodo), desvioMasCercano.get(nodo))) {
+                    lineaMasCercana.put(nodo, arista);
+                    desvioMasCercano.put(nodo, desvio);
                 }
             }
-            if (!sobreLaLinea.isEmpty()) {
-                partir(arista, sobreLaLinea);
-            }
         }
+        Set<Integer> yaTocanUnaLinea = new HashSet<>();
+        cortes.values().forEach(yaTocanUnaLinea::addAll);
+        lineaMasCercana.forEach((suelto, arista) -> {
+            if (!yaTocanUnaLinea.contains(suelto)) {
+                cortes.computeIfAbsent(arista, x -> new ArrayList<>()).add(suelto);
+                int punta = vecinos.get(suelto).iterator().next();
+                puentes.merge(new Arista(suelto, punta), desvioMasCercano.get(suelto), Math::max);
+            }
+        });
+        cortes.forEach(this::partir);
+    }
+
+    /**
+     * Un extremo suelto que no toca ninguna línea se une solo a la más cercana dentro de la tolerancia de hueco. A igual
+     * distancia decide la posición de la línea, no el orden en que se dibujó.
+     */
+    private boolean esMasCercana(Arista arista, double desvio, @Nullable Arista actual, @Nullable Double desvioActual) {
+        if (actual == null || desvioActual == null || desvio < desvioActual) {
+            return true;
+        }
+        return desvio == desvioActual && compararPorPosicion(arista, actual) < 0;
+    }
+
+    /** Compara dos líneas por las coordenadas de sus extremos, ordenados de izquierda a derecha y de abajo arriba. */
+    private int compararPorPosicion(Arista una, Arista otra) {
+        Comparator<Punto> porCoordenadas = Comparator.comparingDouble(Punto::x).thenComparingDouble(Punto::y);
+        List<Punto> extremosDeUna = extremosOrdenados(una, porCoordenadas);
+        List<Punto> extremosDeOtra = extremosOrdenados(otra, porCoordenadas);
+        int primero = porCoordenadas.compare(extremosDeUna.get(0), extremosDeOtra.get(0));
+        return primero != 0 ? primero : porCoordenadas.compare(extremosDeUna.get(1), extremosDeOtra.get(1));
+    }
+
+    private List<Punto> extremosOrdenados(Arista arista, Comparator<Punto> orden) {
+        List<Punto> extremos = new ArrayList<>(List.of(nodos.get(arista.menor()), nodos.get(arista.mayor())));
+        extremos.sort(orden);
+        return extremos;
     }
 
     /**
@@ -197,7 +252,13 @@ final class GrafoDeSegmentos {
         vecinos.get(arista.menor()).remove(arista.mayor());
         vecinos.get(arista.mayor()).remove(arista.menor());
         List<Integer> cadena = new ArrayList<>(intermedios);
-        cadena.sort(Comparator.comparingDouble(nodo -> nodos.get(nodo).distanciaA(a)));
+        Punto b = nodos.get(arista.mayor());
+        // Por el avance a lo largo de la línea, no por la distancia a su inicio: un extremo que queda al costado puede
+        // estar más lejos del inicio que otro que está más adelante.
+        cadena.sort(Comparator.comparingDouble(nodo -> {
+            Punto p = nodos.get(nodo);
+            return (p.x() - a.x()) * (b.x() - a.x()) + (p.y() - a.y()) * (b.y() - a.y());
+        }));
         cadena.addFirst(arista.menor());
         cadena.addLast(arista.mayor());
         for (int i = 0; i + 1 < cadena.size(); i++) {
@@ -228,9 +289,12 @@ final class GrafoDeSegmentos {
             vecinos.get(vecino).remove(nodo);
             vecinos.get(nodo).remove(vecino);
             Set<String> capasMovidas = capasDeArista.remove(new Arista(nodo, vecino));
+            // Si la línea ya se había movido para cerrar otro hueco, se conserva el mayor de los dos.
+            double huecoAnterior = puentes.getOrDefault(new Arista(nodo, vecino), 0.0);
+            puentes.remove(new Arista(nodo, vecino));
             if (vecino != destino) {
                 unir(destino, vecino, capasMovidas);
-                puentes.merge(new Arista(destino, vecino), hueco, Math::max);
+                puentes.merge(new Arista(destino, vecino), Math.max(hueco, huecoAnterior), Math::max);
             }
         }
     }
@@ -246,21 +310,15 @@ final class GrafoDeSegmentos {
         return mayor;
     }
 
-    private static int raiz(Map<Integer, Integer> representante, int nodo) {
-        int actual = nodo;
-        while (representante.get(actual) != actual) {
-            actual = representante.get(actual);
+    private boolean todosCerca(List<Integer> grupoA, List<Integer> grupoB, double tolerancia) {
+        for (int a : grupoA) {
+            for (int b : grupoB) {
+                if (nodos.get(a).distanciaA(nodos.get(b)) > tolerancia) {
+                    return false;
+                }
+            }
         }
-        representante.put(nodo, actual);
-        return actual;
-    }
-
-    private static void juntarGrupos(Map<Integer, Integer> representante, int a, int b) {
-        int raizA = raiz(representante, a);
-        int raizB = raiz(representante, b);
-        if (raizA != raizB) {
-            representante.put(Math.max(raizA, raizB), Math.min(raizA, raizB));
-        }
+        return true;
     }
 
     int cantidadNodos() {

@@ -6,11 +6,14 @@ import com.chiaramadera.descriptorparcelas.dominio.dibujo.Texto;
 import com.chiaramadera.descriptorparcelas.dominio.geometria.FormatoSuperficie;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Vertice;
 import java.math.BigDecimal;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -76,12 +79,8 @@ public final class DetectorDeParcelas {
         GrafoNombrado nombrado = conectarNombrados(grafo, asignarNombres(grafo, etiquetas(dibujo)));
 
         List<Candidato> candidatos = new ArrayList<>();
-        Set<List<String>> yaVistos = new HashSet<>();
         for (List<Integer> cara : nombrado.carasInteriores()) {
-            Candidato candidato = crearCandidato(cara, nombrado, dibujo.textos());
-            if (yaVistos.add(candidato.nombres())) {
-                candidatos.add(candidato);
-            }
+            candidatos.add(crearCandidato(cara, nombrado, dibujo.textos()));
         }
         candidatos.sort(Comparator.comparing((Candidato c) -> !coincideConLaDeclarada(c))
                 .thenComparingInt(c -> -c.vertices().size())
@@ -98,21 +97,26 @@ public final class DetectorDeParcelas {
     }
 
     /**
-     * Empareja etiquetas y nodos: primero que queden nombradas la mayor cantidad de etiquetas y, entre esas
-     * asignaciones, la de menor distancia total. Mirar cada etiqueta por separado falla cuando están amontonadas: la
-     * más cercana a un nodo puede no ser la suya.
+     * Empareja etiquetas y esquinas resolviendo todas las elecciones juntas, con este orden de prioridades:
      *
-     * <p>Antes se busca la capa del perímetro, la que toca más nodos nombrados en una primera pasada, y se asigna
-     * prefiriendo sus nodos: cerca de un vértice suele haber esquinas de otras líneas (alambrados, caminos, vecinos).
+     * <ol>
+     *   <li>La mayor cantidad de etiquetas asignadas.
+     *   <li>Entre esas, la mayor cantidad de esquinas en la capa del perímetro: cerca de un vértice suele haber esquinas
+     *       de otras líneas (alambrados, caminos, vecinos).
+     *   <li>Entre esas, la menor distancia total. Mirar cada etiqueta por separado falla cuando están amontonadas: la más
+     *       cercana a una esquina puede no ser la suya.
+     * </ol>
+     *
+     * <p>La capa del perímetro es la que toca más esquinas en una primera asignación hecha solo por distancia.
      */
     private static Map<Integer, String> asignarNombres(GrafoDeSegmentos grafo, List<Texto> etiquetas) {
-        int[] tentativa = asignar(grafo, etiquetas, nodo -> true, new int[0]);
+        int[] tentativa = asignar(grafo, etiquetas, nodo -> true);
         String perimetro = capaDelPerimetro(grafo, tentativa);
         if (perimetro == null) {
             return nombres(etiquetas, tentativa);
         }
-        int[] enPerimetro = asignar(grafo, etiquetas, nodo -> grafo.capas(nodo).contains(perimetro), new int[0]);
-        return nombres(etiquetas, asignar(grafo, etiquetas, nodo -> true, enPerimetro));
+        return nombres(
+                etiquetas, asignar(grafo, etiquetas, nodo -> grafo.capas(nodo).contains(perimetro)));
     }
 
     private static Map<Integer, String> nombres(List<Texto> etiquetas, int[] nodoDe) {
@@ -126,34 +130,23 @@ public final class DetectorDeParcelas {
     }
 
     /**
-     * Asigna las etiquetas que {@code previo} deja sin nodo a nodos permitidos y libres. Separa el problema en grupos de
-     * etiquetas y nodos que se alcanzan entre sí y resuelve cada grupo con {@link AsignacionOptima}.
+     * Asigna las etiquetas a esquinas, prefiriendo las que cumplen {@code preferida}. Separa el problema en grupos de
+     * etiquetas que compiten por las mismas esquinas y resuelve cada grupo con {@link AsignacionOptima}.
      */
-    private static int[] asignar(
-            GrafoDeSegmentos grafo, List<Texto> etiquetas, IntPredicate nodoPermitido, int[] previo) {
+    private static int[] asignar(GrafoDeSegmentos grafo, List<Texto> etiquetas, IntPredicate preferida) {
         int[] nodoDe = new int[etiquetas.size()];
         Arrays.fill(nodoDe, -1);
-        System.arraycopy(previo, 0, nodoDe, 0, previo.length);
-        Set<Integer> ocupados = new HashSet<>();
-        for (int nodo : nodoDe) {
-            if (nodo >= 0) {
-                ocupados.add(nodo);
-            }
-        }
         Map<Integer, Map<Integer, Double>> alcance = new LinkedHashMap<>();
         for (int e = 0; e < etiquetas.size(); e++) {
-            if (nodoDe[e] >= 0) {
-                continue;
-            }
             for (int nodo = 0; nodo < grafo.cantidadNodos(); nodo++) {
-                if (!ocupados.contains(nodo) && nodoPermitido.test(nodo) && alcanza(grafo, etiquetas.get(e), nodo)) {
+                if (alcanza(grafo, etiquetas.get(e), nodo)) {
                     alcance.computeIfAbsent(e, x -> new LinkedHashMap<>())
                             .put(nodo, distancia(grafo, etiquetas.get(e), nodo));
                 }
             }
         }
         for (List<Integer> grupo : grupos(alcance)) {
-            resolverGrupo(grupo, alcance, nodoDe);
+            resolverGrupo(grupo, alcance, preferida, nodoDe);
         }
         return nodoDe;
     }
@@ -186,28 +179,34 @@ public final class DetectorDeParcelas {
     }
 
     /**
-     * Columnas: los nodos del grupo y una columna "sin nodo" por etiqueta. Quedar sin nodo cuesta más que cualquier
-     * distancia posible, así primero se maximiza la cantidad de etiquetas asignadas.
+     * Columnas: las esquinas del grupo y una columna "sin esquina" por etiqueta. Los costos imponen las prioridades de
+     * {@link #asignarNombres}: usar una esquina no preferida cuesta más que todas las distancias juntas, y dejar una
+     * etiqueta sin esquina cuesta más que cualquier asignación posible de las demás.
      */
-    private static void resolverGrupo(List<Integer> grupo, Map<Integer, Map<Integer, Double>> alcance, int[] nodoDe) {
+    private static void resolverGrupo(
+            List<Integer> grupo, Map<Integer, Map<Integer, Double>> alcance, IntPredicate preferida, int[] nodoDe) {
         List<Integer> nodos = grupo.stream()
                 .flatMap(e -> alcance.get(e).keySet().stream())
                 .distinct()
                 .toList();
-        double sumaDeDistancias = grupo.stream()
-                .flatMap(e -> alcance.get(e).values().stream())
-                .mapToDouble(Double::doubleValue)
-                .sum();
-        double sinNodo = sumaDeDistancias + 1;
-        double imposible = sinNodo * (grupo.size() + 1);
+        double noPreferida = grupo.stream()
+                        .flatMap(e -> alcance.get(e).values().stream())
+                        .mapToDouble(Double::doubleValue)
+                        .sum()
+                + 1;
+        double sinEsquina = 2 * noPreferida * grupo.size() + 1;
+        double imposible = sinEsquina * (grupo.size() + 1);
         double[][] costo = new double[grupo.size()][nodos.size() + grupo.size()];
         for (int fila = 0; fila < grupo.size(); fila++) {
             Map<Integer, Double> distancias = alcance.get(grupo.get(fila));
             for (int columna = 0; columna < nodos.size(); columna++) {
-                costo[fila][columna] = distancias.getOrDefault(nodos.get(columna), imposible);
+                int nodo = nodos.get(columna);
+                Double distancia = distancias.get(nodo);
+                costo[fila][columna] =
+                        distancia == null ? imposible : distancia + (preferida.test(nodo) ? 0 : noPreferida);
             }
             for (int columna = 0; columna < grupo.size(); columna++) {
-                costo[fila][nodos.size() + columna] = columna == fila ? sinNodo : imposible;
+                costo[fila][nodos.size() + columna] = columna == fila ? sinEsquina : imposible;
             }
         }
         int[] columnaDe = AsignacionOptima.resolver(costo);
@@ -254,47 +253,72 @@ public final class DetectorDeParcelas {
     }
 
     /**
-     * Camina desde {@code inicio} por nodos sin nombre hasta llegar a otro nodo con nombre. En cada nodo sin nombre
-     * sigue derecho: toma la línea que menos dobla, porque ahí pueden llegar líneas de los vecinos que no son lados.
+     * Camina desde {@code inicio} por nodos sin nombre hasta llegar a otro nodo con nombre por un camino recto. En cada
+     * nodo sin nombre prueba primero la línea que menos dobla, porque ahí pueden llegar líneas de los vecinos que no son
+     * lados; si ese camino termina sin llegar a un vértice, o llega pero no es recto, vuelve atrás y prueba la
+     * siguiente. Cada nodo se visita una sola vez, así la búsqueda termina aunque haya ciclos.
      */
     private void seguirHastaOtroNombrado(
             GrafoDeSegmentos grafo, Map<Integer, String> nombres, int inicio, int primero, GrafoNombrado nombrado) {
-        int anterior = inicio;
-        int actual = primero;
-        double hueco = grafo.largoDelHueco(inicio, primero);
-        List<Integer> intermedios = new ArrayList<>();
-        while (!nombres.containsKey(actual) && intermedios.size() < grafo.cantidadNodos()) {
-            intermedios.add(actual);
-            int siguiente = masDerecho(grafo, anterior, actual);
-            if (siguiente < 0) {
-                return;
+        List<Integer> camino = new ArrayList<>(List.of(inicio, primero));
+        Set<Integer> visitados = new HashSet<>(camino);
+        Deque<Iterator<Integer>> pendientes = new ArrayDeque<>();
+        while (camino.size() >= 2) {
+            int actual = camino.getLast();
+            if (nombres.containsKey(actual)) {
+                if (actual != inicio && esRecto(grafo, camino)) {
+                    nombrado.conectar(inicio, actual, mayorHueco(grafo, camino));
+                    return;
+                }
+                camino.removeLast();
+                visitados.remove(actual);
+                continue;
             }
-            hueco = Math.max(hueco, grafo.largoDelHueco(actual, siguiente));
-            anterior = actual;
-            actual = siguiente;
-        }
-        if (nombres.containsKey(actual) && actual != inicio && esRecto(grafo, inicio, actual, intermedios)) {
-            nombrado.conectar(inicio, actual, hueco);
+            if (pendientes.size() < camino.size() - 1) {
+                pendientes.push(continuaciones(grafo, camino.get(camino.size() - 2), actual, visitados)
+                        .iterator());
+            }
+            Iterator<Integer> opciones = pendientes.peek();
+            if (opciones.hasNext()) {
+                int siguiente = opciones.next();
+                camino.add(siguiente);
+                visitados.add(siguiente);
+            } else {
+                pendientes.pop();
+                camino.removeLast();
+            }
         }
     }
 
-    /** El vecino de {@code actual} que sigue más derecho viniendo de {@code anterior}, o -1 si todos doblan. */
-    private static int masDerecho(GrafoDeSegmentos grafo, int anterior, int actual) {
+    /**
+     * Los vecinos de {@code actual} sin visitar que siguen casi derecho viniendo de {@code anterior} (giran menos de
+     * {@link #GIRO_MAXIMO_EN_UN_LADO}), del más derecho al que más dobla.
+     */
+    private static List<Integer> continuaciones(
+            GrafoDeSegmentos grafo, int anterior, int actual, Set<Integer> visitados) {
         Punto desde = grafo.posicion(anterior);
         Punto centro = grafo.posicion(actual);
         double rumbo = Math.atan2(centro.y() - desde.y(), centro.x() - desde.x());
-        int mejor = -1;
-        double menorGiro = GIRO_MAXIMO_EN_UN_LADO;
+        Map<Integer, Double> giros = new HashMap<>();
         for (int vecino : grafo.vecinos(actual)) {
             Punto hacia = grafo.posicion(vecino);
             double giro = Math.abs(Math.IEEEremainder(
                     Math.atan2(hacia.y() - centro.y(), hacia.x() - centro.x()) - rumbo, 2 * Math.PI));
-            if (vecino != anterior && giro <= menorGiro) {
-                menorGiro = giro;
-                mejor = vecino;
+            if (!visitados.contains(vecino) && giro <= GIRO_MAXIMO_EN_UN_LADO) {
+                giros.put(vecino, giro);
             }
         }
-        return mejor;
+        List<Integer> ordenados = new ArrayList<>(giros.keySet());
+        ordenados.sort(Comparator.comparingDouble(giros::get));
+        return ordenados;
+    }
+
+    private static double mayorHueco(GrafoDeSegmentos grafo, List<Integer> camino) {
+        double mayor = 0;
+        for (int i = 0; i + 1 < camino.size(); i++) {
+            mayor = Math.max(mayor, grafo.largoDelHueco(camino.get(i), camino.get(i + 1)));
+        }
+        return mayor;
     }
 
     /**
@@ -302,11 +326,11 @@ public final class DetectorDeParcelas {
      * quebrada que une dos vértices (un alambrado, un camino) no se confunde con un lado. Se admite un desvío del
      * tamaño de la tolerancia de hueco, porque cerrar un hueco puede correr un extremo.
      */
-    private boolean esRecto(GrafoDeSegmentos grafo, int inicio, int fin, List<Integer> intermedios) {
-        Punto a = grafo.posicion(inicio);
-        Punto b = grafo.posicion(fin);
+    private boolean esRecto(GrafoDeSegmentos grafo, List<Integer> camino) {
+        Punto a = grafo.posicion(camino.getFirst());
+        Punto b = grafo.posicion(camino.getLast());
         double largo = a.distanciaA(b);
-        for (int nodo : intermedios) {
+        for (int nodo : camino.subList(1, camino.size() - 1)) {
             if (distanciaALaRecta(grafo.posicion(nodo), a, b, largo) > toleranciaHueco) {
                 return false;
             }
@@ -471,17 +495,83 @@ public final class DetectorDeParcelas {
          * derecha: las caras interiores quedan recorridas en sentido horario y la exterior, en sentido antihorario.
          */
         List<List<Integer>> carasInteriores() {
+            quitarPuentes();
             List<List<Integer>> caras = new ArrayList<>();
             Set<List<Integer>> usadas = new HashSet<>();
+            Set<Set<Integer>> yaVistas = new HashSet<>();
             for (Map.Entry<Integer, Set<Integer>> entrada : vecinos.entrySet()) {
                 for (int destino : entrada.getValue()) {
                     List<Integer> cara = recorrerCara(entrada.getKey(), destino, usadas);
-                    if (cara != null && esInterior(cara)) {
+                    // Cada arista dirigida se recorre una sola vez, así que una cara no debería repetirse. Por las
+                    // dudas
+                    // se compara por nodos del grafo, no por nombres: dos parcelas distintas pueden llamarse A, B, C,
+                    // D.
+                    if (cara != null && esInterior(cara) && yaVistas.add(Set.copyOf(cara))) {
                         caras.add(cara);
                     }
                 }
             }
             return caras;
+        }
+
+        /**
+         * Quita las aristas puente: las que, si se cortan, dejan el grafo en dos partes (una línea a un vértice sin
+         * salida, o la que une una isla con el contorno). Un puente no separa dos caras, y si quedara el recorrido de la
+         * cara entraría y saldría por él, repitiendo la esquina donde se apoya. Las divisiones entre lotes no son
+         * puentes, porque cada lote tiene su contorno cerrado.
+         */
+        private void quitarPuentes() {
+            for (List<Integer> puente : puentes()) {
+                vecinos.get(puente.get(0)).remove(puente.get(1));
+                vecinos.get(puente.get(1)).remove(puente.get(0));
+            }
+        }
+
+        /**
+         * Algoritmo de Tarjan, sin recursión: una arista (padre, hijo) del recorrido en profundidad es puente si desde
+         * el hijo no se puede volver a {@code padre} ni a algo anterior por otro camino.
+         */
+        private List<List<Integer>> puentes() {
+            Map<Integer, Integer> orden = new HashMap<>();
+            Map<Integer, Integer> masBajo = new HashMap<>();
+            List<List<Integer>> puentes = new ArrayList<>();
+            for (int raiz : vecinos.keySet()) {
+                if (orden.containsKey(raiz)) {
+                    continue;
+                }
+                Deque<int[]> pila = new ArrayDeque<>();
+                Deque<Iterator<Integer>> pendientes = new ArrayDeque<>();
+                orden.put(raiz, orden.size());
+                masBajo.put(raiz, orden.get(raiz));
+                pila.push(new int[] {raiz, -1});
+                pendientes.push(vecinos.get(raiz).iterator());
+                while (!pila.isEmpty()) {
+                    int nodo = pila.peek()[0];
+                    int padre = pila.peek()[1];
+                    Iterator<Integer> opciones = pendientes.peek();
+                    if (opciones.hasNext()) {
+                        int vecino = opciones.next();
+                        if (!orden.containsKey(vecino)) {
+                            orden.put(vecino, orden.size());
+                            masBajo.put(vecino, orden.get(vecino));
+                            pila.push(new int[] {vecino, nodo});
+                            pendientes.push(vecinos.get(vecino).iterator());
+                        } else if (vecino != padre) {
+                            masBajo.merge(nodo, orden.get(vecino), Math::min);
+                        }
+                    } else {
+                        pila.pop();
+                        pendientes.pop();
+                        if (padre >= 0) {
+                            masBajo.merge(padre, masBajo.get(nodo), Math::min);
+                            if (masBajo.get(nodo) > orden.get(padre)) {
+                                puentes.add(List.of(padre, nodo));
+                            }
+                        }
+                    }
+                }
+            }
+            return puentes;
         }
 
         private @Nullable List<Integer> recorrerCara(int origen, int destino, Set<List<Integer>> usadas) {
