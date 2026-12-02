@@ -68,6 +68,24 @@ public record Parcela(
         return new Parcela(nuevoEncabezado, vertices, angulos, lados, superficieCalculada, superficieDeclarada);
     }
 
+    /**
+     * Devuelve la misma parcela con los linderos cargados: {@code linderos.get(i)} es el del lado que sale del vértice
+     * {@code i}. Un lindero nulo deja el lado sin lindero.
+     *
+     * @throws IllegalArgumentException si la cantidad de linderos no coincide con la de lados
+     */
+    public Parcela conLinderos(List<@Nullable String> linderos) {
+        if (linderos.size() != lados.size()) {
+            throw new IllegalArgumentException(
+                    "La parcela tiene %d lados y se cargaron %d linderos".formatted(lados.size(), linderos.size()));
+        }
+        List<Lado> conLinderos = new ArrayList<>(lados.size());
+        for (int i = 0; i < lados.size(); i++) {
+            conLinderos.add(lados.get(i).conLindero(linderos.get(i)));
+        }
+        return new Parcela(encabezado, vertices, angulos, conLinderos, superficieCalculada, superficieDeclarada);
+    }
+
     private int indiceDe(String nombreVertice) {
         for (int i = 0; i < vertices.size(); i++) {
             if (vertices.get(i).nombre().equals(nombreVertice)) {
