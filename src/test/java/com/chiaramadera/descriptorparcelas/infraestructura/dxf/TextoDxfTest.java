@@ -24,7 +24,9 @@ class TextoDxfTest {
                 "Ancho 1 \\S1/2; m                       -> Ancho 1 1/2 m",
                 "Tolerancia \\S+0.1^-0.1;               -> Tolerancia +0.1/-0.1",
                 "{\\H0.7x;\\S3#4;} pulgadas             -> 3/4 pulgadas",
-                "Apilado sin cerrar \\S5/8             -> Apilado sin cerrar 5/8"
+                "Apilado sin cerrar \\S5/8             -> Apilado sin cerrar 5/8",
+                "\\S1\\;2/3; m                         -> 1;2/3 m",
+                "\\S2\\^3/4;                           -> 2^3/4"
             })
     void limpiaElFormatoDeMtext(String crudo, String esperado) {
         assertThat(TextoDxf.limpiarMtext(crudo)).isEqualTo(esperado);

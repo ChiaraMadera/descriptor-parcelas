@@ -92,15 +92,26 @@ final class TextoDxf {
     /**
      * Texto apilado ({@code \S1/2;}, {@code \S+0.1^-0.1;}, {@code \S1#2;}): es contenido visible, como una fracción o
      * una tolerancia. Se escribe en una línea con {@code /} entre las dos partes, sea cual sea el separador original.
+     *
+     * <p>Termina en el primer {@code ;} sin escapar. Una barra invertida deja literal el carácter siguiente: {@code \;}
+     * es un punto y coma visible y {@code \^} un acento circunflejo, no un separador.
      */
     private static int agregarApilado(String crudo, int inicio, StringBuilder resultado) {
-        int puntoYComa = crudo.indexOf(';', inicio);
-        int fin = puntoYComa < 0 ? crudo.length() : puntoYComa;
-        for (int i = inicio + 2; i < fin; i++) {
+        int i = inicio + 2;
+        while (i < crudo.length()) {
             char c = crudo.charAt(i);
-            resultado.append(c == '^' || c == '#' ? '/' : c);
+            if (c == ';') {
+                return i + 1;
+            }
+            if (c == '\\' && i + 1 < crudo.length()) {
+                resultado.append(crudo.charAt(i + 1));
+                i += 2;
+            } else {
+                resultado.append(c == '^' || c == '#' ? '/' : c);
+                i++;
+            }
         }
-        return puntoYComa < 0 ? crudo.length() : puntoYComa + 1;
+        return crudo.length();
     }
 
     /**
