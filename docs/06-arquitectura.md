@@ -42,11 +42,13 @@ Paquete base: `com.chiaramadera.descriptorparcelas`.
 |------|---------|-----------------|--------|
 | Dominio | `dominio.modelo` | Objetos de dominio inmutables: `Parcela`, `Vertice`, `Lado`, `Angulo`, `Rumbo`, `DatosEncabezado` | Hecho |
 | Dominio | `dominio.geometria` | Medidas, azimut, rumbo, ángulos interiores, superficie y formatos de números | Hecho |
+| Dominio | `dominio.dibujo` | Dibujo genérico de un plano: `Punto`, `Segmento`, `Texto`, `Simbolo`, `Dibujo` | Hecho |
+| Dominio | `dominio.deteccion` | Detección de parcelas en un `Dibujo`: grafo de segmentos, nombres de vértice, candidatos | Demo |
 | Dominio | `dominio.descripcion` | Generación del texto; lectura y comparación de descripciones existentes (v2) | Demo |
 | Dominio | `dominio.validacion` | Reglas de validación (cierre angular, superficie, rumbos) | v1 |
 | Aplicación | `aplicacion` | Casos de uso: `AnalizarPlano`, `GenerarDescripcion`, `ExportarDescripcion` | Demo |
 | Aplicación | `aplicacion.puertos` | Interfaces que implementa la infraestructura: `LectorDePlano`, `ExportadorDeDescripcion` | Demo |
-| Infraestructura | `infraestructura.dxf` | Adaptador `LectorDePlanoDxf`: lee el DXF y detecta polígonos candidatos | Demo |
+| Infraestructura | `infraestructura.dxf` | Adaptador `LectorDePlanoDxf`: traduce el DXF a un `Dibujo` | Hecho |
 | Infraestructura | `infraestructura.pdf` | Adaptador `LectorDePlanoPdf` | v2 |
 | Infraestructura | `infraestructura.docx` | Adaptador `ExportadorDocx` (Apache POI) | Demo |
 | Infraestructura | `infraestructura.web` | Controladores REST, DTOs, manejo de errores y configuración de beans | Demo |
@@ -83,7 +85,8 @@ sequenceDiagram
     P->>W: POST /api/planos/analizar
     W->>A: analizar(archivo)
     A->>L: leer(archivo)
-    L-->>A: candidatos (vértices, linderos, sup. declarada)
+    L-->>A: Dibujo (segmentos, textos, símbolos)
+    A->>A: DetectorDeParcelas: candidatos
     A->>G: construir(parcela)
     G-->>A: medidas, ángulos, rumbos, superficie
     A-->>P: AnalisisDto
