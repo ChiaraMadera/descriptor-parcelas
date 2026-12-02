@@ -4,12 +4,12 @@ Un documento por módulo, con las clases, las firmas, las reglas y los criterios
 
 | # | Módulo | Paquete | Fase | Estado |
 |---|--------|---------|------|--------|
-| 01 | [Modelo de dominio](01-modelo-dominio.md) | `modelo` | 1 | Pendiente |
-| 02 | [Cálculos geométricos](02-calculos-geometricos.md) | `geometria` | 1 | Pendiente |
-| 03 | [Lectura de DXF](03-lectura-dxf.md) | `dxf` | 2 | Pendiente |
-| 04 | [Generador de descripción](04-generador-descripcion.md) | `descripcion` | 3 | Pendiente |
-| 05 | [Exportación a Word](05-exportacion-docx.md) | `exportacion` | 3 | Pendiente |
-| 06 | [API REST](06-api.md) | `api` | 4 | Pendiente |
+| 01 | [Modelo de dominio](01-modelo-dominio.md) | `dominio.modelo` | 1 | Hecho |
+| 02 | [Cálculos geométricos](02-calculos-geometricos.md) | `dominio.geometria` | 1 | En revisión |
+| 03 | [Lectura de DXF](03-lectura-dxf.md) | `aplicacion` + `infraestructura.dxf` | 2 | Pendiente |
+| 04 | [Generador de descripción](04-generador-descripcion.md) | `dominio.descripcion` | 3 | Pendiente |
+| 05 | [Exportación a Word](05-exportacion-docx.md) | `aplicacion` + `infraestructura.docx` | 3 | Pendiente |
+| 06 | [API REST](06-api.md) | `infraestructura.web` | 4 | Pendiente |
 | 07 | [Pantalla de la demo](07-interfaz.md) | `static/` | 4 | Pendiente |
 
 Los módulos de v1 y v2 (validaciones, varios lotes, PDF, verificación, instalador) se diseñan cuando empiece cada fase. Ver [Roadmap](../09-roadmap.md).
@@ -22,11 +22,11 @@ Los módulos de v1 y v2 (validaciones, varios lotes, PDF, verificación, instala
                   └──► 04 Generador ──► 05 Word ──┘
 ```
 
-01 y 02 no dependen de Spring ni de archivos: se testean con JUnit puro.
+01, 02 y 04 son dominio: no dependen de Spring ni de archivos y se testean con JUnit puro. La organización en capas está en [Arquitectura](../06-arquitectura.md).
 
 ## Convenciones de código
 
-- **Paquete base:** `com.chiaramadera.descriptorparcelas`.
+- **Paquete base:** `com.chiaramadera.descriptorparcelas`, con las capas `dominio`, `aplicacion` e `infraestructura` (ADR-0006).
 - **Nombres de dominio en español**, sin tildes en el código (`Parcela`, `Angulo`).
 - **Modelo inmutable** con `record`.
 - **Precisión:** cálculos en `double`; medidas en `BigDecimal` con 2 decimales al mostrar; ángulos como segundos enteros.

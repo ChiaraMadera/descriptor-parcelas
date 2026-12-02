@@ -28,6 +28,7 @@
         <spotless.version>2.44.4</spotless.version>
         <palantir-java-format.version>2.50.0</palantir-java-format.version>
         <jacoco.version>0.8.13</jacoco.version>
+        <archunit.version>1.4.1</archunit.version>
         <cobertura.minima>0.80</cobertura.minima>
     </properties>
 
@@ -73,6 +74,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit-junit5</artifactId>
+            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
@@ -138,10 +145,9 @@
                                 <rule>
                                     <element>PACKAGE</element>
                                     <includes>
-                                        <include>com.chiaramadera.descriptorparcelas.modelo</include>
-                                        <include>com.chiaramadera.descriptorparcelas.geometria</include>
-                                        <include>com.chiaramadera.descriptorparcelas.dxf</include>
-                                        <include>com.chiaramadera.descriptorparcelas.descripcion</include>
+                                        <include>com.chiaramadera.descriptorparcelas.dominio.*</include>
+                                        <include>com.chiaramadera.descriptorparcelas.aplicacion*</include>
+                                        <include>com.chiaramadera.descriptorparcelas.infraestructura.dxf</include>
                                     </includes>
                                     <limits>
                                         <limit>

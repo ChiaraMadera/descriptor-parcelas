@@ -5,6 +5,6 @@
  * valor es nulo; los que pueden serlo están marcados con {@code @Nullable}.
  */
 @NullMarked
-package com.chiaramadera.descriptorparcelas.modelo;
+package com.chiaramadera.descriptorparcelas.dominio.modelo;
 
 import org.jspecify.annotations.NullMarked;

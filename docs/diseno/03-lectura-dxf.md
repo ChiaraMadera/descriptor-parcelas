@@ -16,14 +16,16 @@ Leer un archivo DXF exportado de AutoCAD, encontrar el polígono de la parcela c
 
 ## Diseño
 
-Paquete `dxf`.
+Puerto `LectorDePlano` en `aplicacion.puertos`; adaptador `LectorDePlanoDxf` en `infraestructura.dxf`. El caso de uso `AnalizarPlano` (en `aplicacion`) elige el lector que soporta el archivo y arma la parcela con `CalculadoraGeometrica`.
 
 ```java
-public interface PlanoParser {                              // Strategy: después se suma PdfPlanoParser
+// aplicacion.puertos
+public interface LectorDePlano {                            // Strategy: después se suma LectorDePlanoPdf
     boolean soporta(String nombreArchivo);
     ResultadoLectura leer(InputStream archivo);
 }
 
+// aplicacion.puertos
 public record ResultadoLectura(List<Candidato> candidatos, List<String> avisos) {}
 
 public record Candidato(
@@ -37,7 +39,8 @@ public record Candidato(
 class LectorEntidadesDxf { ... }                            // lee LINE, LWPOLYLINE, TEXT, MTEXT, INSERT
 class GrafoSegmentos { ... }                                // une extremos con tolerancia
 class DetectorPoligonos { ... }                             // busca ciclos con vértices nombrados
-public class DxfPlanoParser implements PlanoParser { ... }
+// infraestructura.dxf
+public class LectorDePlanoDxf implements LectorDePlano { ... }
 ```
 
 Lectura del archivo: parser propio de pares código/valor (el DXF es texto). Solo se necesitan las secciones `ENTITIES` y `BLOCKS`.

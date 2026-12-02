@@ -88,7 +88,10 @@ descriptor-parcelas/
 ├── docs/                   Documentación del proyecto
 ├── src/
 │   ├── main/
-│   │   ├── java/           Código fuente
+│   │   ├── java/           Código fuente (arquitectura hexagonal)
+│   │   │   ├── dominio/          Modelo y reglas de negocio, sin frameworks
+│   │   │   ├── aplicacion/       Casos de uso y puertos
+│   │   │   └── infraestructura/  Adaptadores: web, DXF, Word
 │   │   └── resources/      Configuración y frontend
 │   └── test/               Tests y planos de ejemplo
 ├── pom.xml

@@ -8,7 +8,7 @@ Hay que leer DXF desde Java. El sistema solo necesita las entidades `LINE`, `LWP
 
 ## Decisión
 
-Escribir un lector propio en el paquete `dxf`, limitado a esas entidades.
+Escribir un lector propio en el adaptador `infraestructura.dxf`, limitado a esas entidades.
 
 ## Alternativas consideradas
 

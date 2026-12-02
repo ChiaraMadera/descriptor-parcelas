@@ -8,7 +8,7 @@ Representar una parcela y sus partes con objetos inmutables, independientes del 
 
 ## Diseño
 
-Paquete `modelo`.
+Paquete `dominio.modelo`.
 
 ```java
 public record Angulo(int totalSegundos) implements Comparable<Angulo> {

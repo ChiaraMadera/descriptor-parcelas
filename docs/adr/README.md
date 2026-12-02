@@ -9,6 +9,7 @@ Cada archivo registra una decisión importante: el contexto, lo que se decidió 
 | [0003](0003-sin-base-de-datos.md) | Sin base de datos | Aceptado |
 | [0004](0004-aplicacion-local.md) | Aplicación web local instalada en la oficina | Aceptado |
 | [0005](0005-deteccion-por-grafo-y-etiquetas.md) | Detección del polígono por grafo de líneas y nombres de vértice | Aceptado |
+| [0006](0006-arquitectura-hexagonal.md) | Arquitectura hexagonal (puertos y adaptadores) | Aceptado |
 
 ## Plantilla
 

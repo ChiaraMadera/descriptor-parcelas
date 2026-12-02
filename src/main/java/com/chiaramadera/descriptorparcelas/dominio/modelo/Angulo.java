@@ -1,4 +1,4 @@
-package com.chiaramadera.descriptorparcelas.modelo;
+package com.chiaramadera.descriptorparcelas.dominio.modelo;
 
 import java.util.Locale;
 import java.util.regex.Matcher;
