@@ -29,6 +29,9 @@ public final class ExportadorDocx implements ExportadorDeDescripcion {
     /** Las medidas de página de Word van en veinteavos de punto (twips): 1 cm = 567 twips. */
     private static final BigInteger MARGEN = BigInteger.valueOf(1418);
 
+    /** Distancia del encabezado y del pie al borde de la hoja: 1,25 cm, como Word por defecto. */
+    private static final BigInteger DISTANCIA_ENCABEZADO_Y_PIE = BigInteger.valueOf(708);
+
     private static final BigInteger ANCHO_A4 = BigInteger.valueOf(11906);
     private static final BigInteger ALTO_A4 = BigInteger.valueOf(16838);
 
@@ -96,5 +99,9 @@ public final class ExportadorDocx implements ExportadorDeDescripcion {
         margenes.setBottom(MARGEN);
         margenes.setLeft(MARGEN);
         margenes.setRight(MARGEN);
+        // El esquema de Word exige también encabezado, pie y encuadernación; se usan los valores por defecto de Word.
+        margenes.setHeader(DISTANCIA_ENCABEZADO_Y_PIE);
+        margenes.setFooter(DISTANCIA_ENCABEZADO_Y_PIE);
+        margenes.setGutter(BigInteger.ZERO);
     }
 }

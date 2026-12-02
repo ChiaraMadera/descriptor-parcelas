@@ -74,6 +74,12 @@ class ExportadorDocxTest {
             assertThat(List.of(margenes.getTop(), margenes.getBottom(), margenes.getLeft(), margenes.getRight()))
                     .extracting(Object::toString)
                     .containsOnly("1418");
+            assertThat(margenes.getHeader().toString()).isEqualTo("708");
+            assertThat(margenes.getFooter().toString()).isEqualTo("708");
+            assertThat(margenes.getGutter().toString()).isEqualTo("0");
+            // Valida contra el esquema OOXML: falla si falta algún atributo obligatorio de los márgenes.
+            assertThat(margenes.validate()).isTrue();
+            assertThat(seccion.validate()).isTrue();
         }
     }
 
