@@ -21,7 +21,7 @@ public record DescripcionLote(String titulo, String texto) {} // titulo: "LOTE 1
 // aplicacion
 public final class ExportarDescripcion {
     public ExportarDescripcion(ExportadorDeDescripcion exportador);
-    public ArchivoExportado exportar(List<Parcela> parcelas, OpcionesDescripcion opciones);
+    public ArchivoExportado exportar(List<ParcelaEditada> parcelas, OpcionesDescripcion opciones);
 }
 public record ArchivoExportado(String nombre, byte[] contenido) {}
 
@@ -29,7 +29,8 @@ public record ArchivoExportado(String nombre, byte[] contenido) {}
 public final class ExportadorDocx implements ExportadorDeDescripcion { … }
 ```
 
-- El título de cada lote es la designación de su encabezado; si un lote no tiene encabezado, `IllegalArgumentException`.
+- Recibe las parcelas como las revisó la secretaria (`ParcelaEditada`, ver diseño 06) y las vuelve a calcular antes de redactarlas.
+- El título de cada lote es la designación de su encabezado.
 - El nombre del archivo sale de la designación del primer lote.
 
 ## Reglas
