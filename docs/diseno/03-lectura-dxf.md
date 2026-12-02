@@ -16,18 +16,33 @@ Leer un archivo DXF exportado de AutoCAD, encontrar el polígono de la parcela c
 
 ## Diseño
 
-Puerto `LectorDePlano` en `aplicacion.puertos`; adaptador `LectorDePlanoDxf` en `infraestructura.dxf`. El caso de uso `AnalizarPlano` (en `aplicacion`) elige el lector que soporta el archivo y arma la parcela con `CalculadoraGeometrica`.
+La lectura se divide en dos partes, para que el lector de PDF (v2) reutilice la detección:
+
+1. **Lectura** (adaptador, `infraestructura.dxf`): traduce el archivo a un `Dibujo` genérico, con segmentos, textos y símbolos. No sabe nada de parcelas. **Rama `feature/lectura-dxf`.**
+2. **Detección** (dominio, `dominio.deteccion`): busca en el `Dibujo` los polígonos con vértices nombrados y devuelve candidatos. No sabe nada de DXF. **Rama `feature/deteccion-parcelas`.**
+
+El caso de uso `AnalizarPlano` (en `aplicacion`, rama `feature/analizar-plano`) los une: elige el lector que soporta el archivo, detecta los candidatos y arma cada `Parcela` con `CalculadoraGeometrica`.
 
 ```java
+// dominio.dibujo: el plano, independiente del formato
+public record Punto(double x, double y) {}
+public record Segmento(Punto inicio, Punto fin, String capa) {}
+public record Texto(String contenido, Punto posicion, double altura, String capa) {}
+public record Simbolo(String nombre, Punto posicion, String capa) {}     // bloques, por ejemplo mojones
+public record Dibujo(List<Segmento> segmentos, List<Texto> textos, List<Simbolo> simbolos, List<String> avisos) {}
+
 // aplicacion.puertos
 public interface LectorDePlano {                            // Strategy: después se suma LectorDePlanoPdf
     boolean soporta(String nombreArchivo);
-    ResultadoLectura leer(InputStream archivo);
+    Dibujo leer(InputStream archivo);                       // lanza PlanoInvalidoException
 }
 
-// aplicacion.puertos
-public record ResultadoLectura(List<Candidato> candidatos, List<String> avisos) {}
+// infraestructura.dxf
+public class LectorDePlanoDxf implements LectorDePlano { ... }
+final class LectorParesDxf { ... }                          // texto → pares código/valor, con su codificación
+final class TextoDxf { ... }                                // limpia MTEXT y decodifica \U+XXXX
 
+// dominio.deteccion (rama siguiente)
 public record Candidato(
     List<Vertice> vertices,                                 // orden de recorrido
     List<String> linderos,                                  // por lado, null si no se encontró
@@ -35,15 +50,22 @@ public record Candidato(
     String designacion,                                     // "1234-5678", null si no hay
     double puntaje                                          // para ordenar candidatos
 ) {}
-
-class LectorEntidadesDxf { ... }                            // lee LINE, LWPOLYLINE, TEXT, MTEXT, INSERT
-class GrafoSegmentos { ... }                                // une extremos con tolerancia
-class DetectorPoligonos { ... }                             // busca ciclos con vértices nombrados
-// infraestructura.dxf
-public class LectorDePlanoDxf implements LectorDePlano { ... }
+public final class DetectorDeParcelas {
+    public ResultadoDeteccion detectar(Dibujo dibujo);      // candidatos + avisos
+}
 ```
 
-Lectura del archivo: parser propio de pares código/valor (el DXF es texto). Solo se necesitan las secciones `ENTITIES` y `BLOCKS`.
+### Lectura del DXF (implementada)
+
+- Parser propio de pares código/valor ([ADR-0002](../adr/0002-parser-dxf-propio.md)). Solo se lee la sección `ENTITIES`.
+- Entidades: `LINE`, `LWPOLYLINE`, `POLYLINE` con sus `VERTEX`, `TEXT`, `MTEXT` e `INSERT`. Las mallas poligonales y las demás entidades se ignoran.
+- Lo que está en el espacio papel (código 67 = 1, las hojas de impresión) se ignora.
+- `TEXT` alineado (códigos 72 o 73 distintos de 0): la posición es el punto de alineación 11/21.
+- `MTEXT`: se unen las partes (códigos 3 y 1) y se limpian los códigos de formato (`\P` → salto de línea, `{\fArial|b0;…}` → se quita).
+- Codificación: UTF-8 desde AutoCAD 2007 (`$ACADVER` ≥ AC1021); windows-1252 en versiones anteriores.
+- Polilíneas con tramos curvos (código 42): se toman como rectos, con un aviso.
+- Errores con mensaje para el usuario (`PlanoInvalidoException`): archivo vacío, no DXF, DXF binario (explica cómo guardarlo como ASCII), sin sección de entidades, coordenadas que no son números, entidades incompletas.
+- Verificación con los 5 planos de ejemplo: la cantidad de segmentos, textos y símbolos, y el contenido de los 838 textos, coinciden con la librería de referencia ezdxf.
 
 ## Algoritmo
 
