@@ -163,4 +163,27 @@ class ParcelaTest {
         assertThat(parcela.encabezado().designacion()).isEqualTo("LOTE 1234-5678");
         assertThat(parcela.encabezado().tieneLugar()).isFalse();
     }
+
+    @Test
+    void cargaLosLinderosDeCadaLado() {
+        List<String> linderos = new ArrayList<>(
+                List.of("Camino público", "Camino público", "Camino público", "Parcela 264-7615", "Parcela 264-6606"));
+        linderos.add(null);
+
+        Parcela parcela = parcelaDeEjemplo().conLinderos(linderos);
+
+        assertThat(parcela.lados()).extracting(Lado::lindero).containsExactlyElementsOf(linderos);
+        assertThat(parcela.vertices()).isEqualTo(VERTICES);
+        assertThat(parcela.angulos()).isEqualTo(ANGULOS);
+    }
+
+    @Test
+    void rechazaUnaCantidadDeLinderosDistintaALaDeLados() {
+        Parcela parcela = parcelaDeEjemplo();
+        List<String> linderos = List.of("Camino público");
+
+        assertThatThrownBy(() -> parcela.conLinderos(linderos))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("La parcela tiene 6 lados y se cargaron 1 linderos");
+    }
 }

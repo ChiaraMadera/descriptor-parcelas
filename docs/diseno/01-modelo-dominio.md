@@ -54,6 +54,8 @@ public record Parcela(
 ) {
     public int cantidadLados();
     public Parcela empezandoDesde(String nombreVertice);    // rota el recorrido (RF-17)
+    public Parcela conEncabezado(DatosEncabezado encabezado);
+    public Parcela conLinderos(List<String> linderos);      // uno por lado, en el orden de los lados (RF-16)
 }
 ```
 
@@ -65,6 +67,7 @@ public record Parcela(
 4. Los nombres de vértice son `String`: pueden ser letras (`A`), números (`12`) o combinados (`F2`, `B1`). No se asume orden alfabético ni numeración sin saltos.
 5. `Parcela` valida en su constructor: al menos 3 vértices; `lados.size() == vertices.size() == angulos.size()`; nombres de vértice únicos. Si no se cumple, lanza `IllegalArgumentException` con un mensaje en español.
 6. `empezandoDesde` rota vértices, ángulos y lados juntos, sin cambiar el sentido.
+7. `conLinderos` recibe un lindero por lado (nulo = sin lindero) y rechaza una cantidad distinta a la de lados.
 
 ## Criterios de aceptación
 

@@ -6,22 +6,27 @@
 
 Convertir una `Parcela` en el texto de la descripción, con la misma redacción que usa la oficina.
 
-## Diseño
+## Diseño (implementado)
 
-Paquete `dominio.descripcion`. El caso de uso `GenerarDescripcion` (en `aplicacion`) lo invoca.
+Paquete `dominio.descripcion`. La API lo va a usar para devolver el texto y para exportarlo a Word.
 
 ```java
 public record OpcionesDescripcion(
     boolean rumboEnTodosLosLados,        // true por defecto; false = solo en el primero (variante vista en un ejemplo)
     boolean agruparLinderos              // true por defecto
-) {}
+) {
+    public static final OpcionesDescripcion POR_DEFECTO;
+}
 
 public final class GeneradorDescripcion {
+    public String generar(Parcela parcela);                              // con las opciones por defecto
     public String generar(Parcela parcela, OpcionesDescripcion opciones);
 }
 ```
 
-La plantilla vive en `src/main/resources/plantillas/descripcion.properties`, para ajustar la redacción sin recompilar.
+- El recorrido empieza en el primer vértice de la parcela; para empezar por otro, `Parcela.empezandoDesde` (RN-01).
+- Si la parcela no tiene encabezado, lanza `IllegalArgumentException`: sin departamento, pedanía y designación el texto queda incompleto.
+- La plantilla está en el código (`GeneradorDescripcion`), cubierta por tests con el texto exacto. Se pensó en un archivo `.properties` para cambiar la redacción sin recompilar, pero las variantes reales (rumbo en todos los lados o no, agrupar linderos) son opciones y no cambios de texto. Si la oficina pide otra redacción seguido, se mueve a un archivo.
 
 ## Plantilla
 
@@ -41,7 +46,7 @@ Un solo párrafo con 4 partes. Entre corchetes, lo que se omite si no aplica.
 2. **Ángulos:** `Angulo.toString()` → `90º07’22”`.
 3. **Rumbo:** en minúscula (`Rumbo.texto()`).
 4. **Encabezado:** departamento, pedanía y lugar en mayúsculas tal como los carga el usuario. Si `lugar` es null o vacío, se omite la frase completa.
-5. **Agrupar linderos:** si 2 o más lados consecutivos tienen el mismo lindero, se escribe una sola vez en el último del grupo: `colindando estos {n en letras} lados con {lindero}` (dos, tres… diez; desde 11, el número). Si un lado tiene lindero null, no se escribe nada.
+5. **Agrupar linderos:** si 2 o más lados consecutivos tienen el mismo lindero, se escribe una sola vez en el último del grupo: `colindando estos {n en letras} lados con {lindero}` (dos, tres… diez; desde 11, el número). Si un lado tiene lindero null o vacío, no se escribe nada. Los linderos se comparan sin espacios de más. Un grupo no sigue del último lado al primero, porque el texto termina en el último.
 6. **Superficie:** `FormatoSuperficie.formatear(superficieCalculada)`.
 7. El texto no termina con espacios ni tiene dobles espacios.
 
@@ -50,7 +55,7 @@ Un solo párrafo con 4 partes. Entre corchetes, lo que se omite si no aplica.
 | # | Dado | Entonces |
 |---|------|----------|
 | 1 | Rectángulo de la diseño 02, encabezado `CORDOBA / TEST / null / LOTE 1-1`, linderos todos null | texto exacto: `Inmueble ubicado en el Departamento CORDOBA, Pedanía TEST, que se designa como LOTE 1-1, se describe como parcela de 4 lados que partiendo del vértice A con rumbo este hasta el vértice B mide 200.00m (Lado A-B); desde el vértice B con rumbo sud y ángulo de 90º00’00” hasta el vértice C mide 100.00m (Lado B-C); desde el vértice C con rumbo oeste y ángulo de 90º00’00” hasta el vértice D mide 200.00m (Lado C-D); desde el vértice D con rumbo norte y ángulo de 90º00’00” hasta el vértice inicial A, cerrando la figura con un ángulo de 90º00’00”, mide 100.00m (Lado D-A). Formando una SUPERFICIE de 2Has 0.00m2.` |
-| 2 | `plano-6-lados`, con los linderos E-H, H-G y G-F = "Camino público" | aparece una sola vez: `(Lado G-F) colindando estos tres lados con Camino público` |
+| 2 | `plano-6-lados` empezando por E, con los linderos E-H, H-G y G-F = "Camino público" | aparece una sola vez: `(Lado G-F) colindando estos tres lados con Camino público`; el texto completo coincide con el de la oficina salvo la plantilla (test `DescripcionDePlanoDeEjemploTest`) |
 | 3 | Lugar = "PARAJE DE PRUEBA" | contiene `, Lugar denominado PARAJE DE PRUEBA,` |
 | 4 | `rumboEnTodosLosLados = false` | solo el primer lado dice "con rumbo"; los demás, `desde el vértice X con ángulo de` |
 | 5 | `agruparLinderos = false` | cada lado repite su lindero |
