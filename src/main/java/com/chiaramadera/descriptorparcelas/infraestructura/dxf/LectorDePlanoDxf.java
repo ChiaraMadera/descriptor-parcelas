@@ -26,6 +26,9 @@ import org.jspecify.annotations.Nullable;
  */
 public class LectorDePlanoDxf implements LectorDePlano {
 
+    /** Tamaño máximo por defecto: el mismo límite que la API pone a la subida de archivos. */
+    public static final int TAMANO_MAXIMO_POR_DEFECTO = 20 * 1024 * 1024;
+
     private static final String EXTENSION = ".dxf";
     private static final String CAPA_POR_DEFECTO = "0";
 
@@ -57,6 +60,20 @@ public class LectorDePlanoDxf implements LectorDePlano {
     private static final int POLILINEA_3D = 8;
     private static final int MALLA = 16 | 64;
 
+    private final int tamanoMaximoBytes;
+
+    public LectorDePlanoDxf() {
+        this(TAMANO_MAXIMO_POR_DEFECTO);
+    }
+
+    /** @throws IllegalArgumentException si el tamaño máximo no es positivo */
+    public LectorDePlanoDxf(int tamanoMaximoBytes) {
+        if (tamanoMaximoBytes <= 0) {
+            throw new IllegalArgumentException("El tamaño máximo tiene que ser positivo: " + tamanoMaximoBytes);
+        }
+        this.tamanoMaximoBytes = tamanoMaximoBytes;
+    }
+
     @Override
     public boolean soporta(String nombreArchivo) {
         return nombreArchivo.toLowerCase(Locale.ROOT).endsWith(EXTENSION);
@@ -74,12 +91,19 @@ public class LectorDePlanoDxf implements LectorDePlano {
         }
     }
 
-    private static byte[] leerBytes(InputStream archivo) {
+    /** Lee como máximo un byte más que el límite: alcanza para saber si se pasa, sin cargar todo en memoria. */
+    private byte[] leerBytes(InputStream archivo) {
+        byte[] contenido;
         try {
-            return archivo.readAllBytes();
+            contenido = archivo.readNBytes(tamanoMaximoBytes + 1);
         } catch (IOException e) {
             throw new PlanoInvalidoException("No se pudo leer el archivo.", e);
         }
+        if (contenido.length > tamanoMaximoBytes) {
+            throw new PlanoInvalidoException(
+                    "El archivo supera el tamaño máximo de %d MB.".formatted(tamanoMaximoBytes / (1024 * 1024)));
+        }
+        return contenido;
     }
 
     /** Posición del primer par dentro de la sección ENTITIES. */
@@ -186,6 +210,9 @@ public class LectorDePlanoDxf implements LectorDePlano {
         /** POLYLINE: los vértices son entidades VERTEX que la siguen, hasta SEQEND. */
         private int leerPolilineaClasica(List<ParDxf> cabecera, int finCabecera) {
             int banderas = banderas(cabecera);
+            if ((banderas & MALLA) != 0) {
+                return saltearVertices(finCabecera); // las mallas se ignoran sin interpretar sus vértices
+            }
             // Las polilíneas 3D están en coordenadas globales; las 2D, en las del objeto, a la altura de la cabecera
             boolean es3d = (banderas & POLILINEA_3D) != 0;
             Ocs ocs = es3d ? Ocs.GLOBAL : ocs(cabecera);
@@ -203,11 +230,21 @@ public class LectorDePlanoDxf implements LectorDePlano {
             if (i < pares.size() && pares.get(i).es(TIPO, "SEQEND")) {
                 i = finDeEntidad(i);
             }
-            if ((banderas & MALLA) == 0) {
-                if (tieneCurvas) {
-                    polilineasConCurvas++;
-                }
-                agregarPolilinea(vertices, (banderas & CERRADA) != 0, capa(cabecera));
+            if (tieneCurvas) {
+                polilineasConCurvas++;
+            }
+            agregarPolilinea(vertices, (banderas & CERRADA) != 0, capa(cabecera));
+            return i;
+        }
+
+        /** Avanza sobre los VERTEX y el SEQEND de una polilínea sin leerlos. */
+        private int saltearVertices(int desde) {
+            int i = desde;
+            while (i < pares.size() && pares.get(i).es(TIPO, "VERTEX")) {
+                i = finDeEntidad(i);
+            }
+            if (i < pares.size() && pares.get(i).es(TIPO, "SEQEND")) {
+                i = finDeEntidad(i);
             }
             return i;
         }

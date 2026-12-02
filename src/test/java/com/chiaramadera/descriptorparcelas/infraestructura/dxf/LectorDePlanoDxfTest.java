@@ -101,6 +101,17 @@ class LectorDePlanoDxfTest {
     }
 
     @Test
+    void ignoraLasMallasSinInterpretarSusVertices() {
+        Dibujo dibujo = leer(DxfDePrueba.nuevo()
+                .crudo(0, "POLYLINE", 8, "0", 66, 1, 70, 16, 10, 0.0, 20, 0.0)
+                .crudo(0, "VERTEX", 10, "no es un número", 20, "NaN")
+                .crudo(0, "SEQEND")
+                .linea(0, 0, 1, 1, "0"));
+
+        assertThat(dibujo.segmentos()).hasSize(1);
+    }
+
+    @Test
     void ignoraLasMallasPoligonales() {
         Dibujo dibujo = leer(DxfDePrueba.nuevo()
                 .crudo(0, "POLYLINE", 8, "0", 66, 1, 70, 64, 10, 0.0, 20, 0.0)
@@ -351,6 +362,30 @@ class LectorDePlanoDxfTest {
         assertThatThrownBy(() -> lector.leer(new ByteArrayInputStream(noDxf)))
                 .isInstanceOf(PlanoInvalidoException.class)
                 .hasMessageContaining("no es un DXF válido");
+    }
+
+    @Test
+    void rechazaArchivosQueSuperanElTamanoMaximo() {
+        LectorDePlanoDxf conLimite = new LectorDePlanoDxf(1024 * 1024);
+        byte[] grande = new byte[1024 * 1024 + 1];
+
+        assertThatThrownBy(() -> conLimite.leer(new ByteArrayInputStream(grande)))
+                .isInstanceOf(PlanoInvalidoException.class)
+                .hasMessageContaining("tamaño máximo de 1 MB");
+    }
+
+    @Test
+    void noLeeMasAllaDelLimite() {
+        LectorDePlanoDxf conLimite = new LectorDePlanoDxf(1024 * 1024);
+        ByteArrayInputStream enorme = new ByteArrayInputStream(new byte[5 * 1024 * 1024]);
+
+        assertThatThrownBy(() -> conLimite.leer(enorme)).isInstanceOf(PlanoInvalidoException.class);
+        assertThat(enorme.available()).isEqualTo(4 * 1024 * 1024 - 1);
+    }
+
+    @Test
+    void rechazaUnTamanoMaximoNoPositivo() {
+        assertThatThrownBy(() -> new LectorDePlanoDxf(0)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
