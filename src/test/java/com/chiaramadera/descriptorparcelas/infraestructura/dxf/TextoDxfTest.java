@@ -20,7 +20,11 @@ class TextoDxfTest {
                 "\\LSubrayado\\l                          -> Subrayado",
                 "Llaves \\{ y \\} y barra \\\\            -> Llaves { y } y barra \\",
                 "Ruta Provincial N\\U+00BA 6              -> Ruta Provincial Nº 6",
-                "Sin cerrar \\fArial                     -> Sin cerrar"
+                "Sin cerrar \\fArial                     -> Sin cerrar",
+                "Ancho 1 \\S1/2; m                       -> Ancho 1 1/2 m",
+                "Tolerancia \\S+0.1^-0.1;               -> Tolerancia +0.1/-0.1",
+                "{\\H0.7x;\\S3#4;} pulgadas             -> 3/4 pulgadas",
+                "Apilado sin cerrar \\S5/8             -> Apilado sin cerrar 5/8"
             })
     void limpiaElFormatoDeMtext(String crudo, String esperado) {
         assertThat(TextoDxf.limpiarMtext(crudo)).isEqualTo(esperado);

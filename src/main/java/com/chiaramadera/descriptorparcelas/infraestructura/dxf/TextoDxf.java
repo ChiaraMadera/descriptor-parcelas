@@ -37,8 +37,9 @@ final class TextoDxf {
 
     /**
      * Texto de una entidad MTEXT. {@code \P} es un salto de línea; {@code \~} un espacio; {@code \\ \{ \}} los
-     * caracteres literales; las llaves agrupan formato y se quitan; los códigos con parámetro ({@code \fArial|b0;},
-     * {@code \H2.5;}, {@code \C1;}) llegan hasta el punto y coma y se quitan.
+     * caracteres literales; las llaves agrupan formato y se quitan; el texto apilado ({@code \S1/2;}) se conserva como
+     * {@code 1/2}; los demás códigos con parámetro ({@code \fArial|b0;}, {@code \H2.5;}, {@code \C1;}) llegan hasta el
+     * punto y coma y se quitan.
      */
     static String limpiarMtext(String crudo) {
         StringBuilder resultado = new StringBuilder(crudo.length());
@@ -74,6 +75,9 @@ final class TextoDxf {
             case 'L', 'l', 'O', 'o', 'K', 'k' -> {
                 // subrayado, sobrerrayado, tachado: sin parámetro, se ignoran
             }
+            case 'S' -> {
+                return agregarApilado(crudo, inicio, resultado);
+            }
             default -> {
                 if (Character.isLetter(codigo)) {
                     int puntoYComa = crudo.indexOf(';', inicio);
@@ -83,6 +87,20 @@ final class TextoDxf {
             }
         }
         return inicio + 2;
+    }
+
+    /**
+     * Texto apilado ({@code \S1/2;}, {@code \S+0.1^-0.1;}, {@code \S1#2;}): es contenido visible, como una fracción o
+     * una tolerancia. Se escribe en una línea con {@code /} entre las dos partes, sea cual sea el separador original.
+     */
+    private static int agregarApilado(String crudo, int inicio, StringBuilder resultado) {
+        int puntoYComa = crudo.indexOf(';', inicio);
+        int fin = puntoYComa < 0 ? crudo.length() : puntoYComa;
+        for (int i = inicio + 2; i < fin; i++) {
+            char c = crudo.charAt(i);
+            resultado.append(c == '^' || c == '#' ? '/' : c);
+        }
+        return puntoYComa < 0 ? crudo.length() : puntoYComa + 1;
     }
 
     /**
