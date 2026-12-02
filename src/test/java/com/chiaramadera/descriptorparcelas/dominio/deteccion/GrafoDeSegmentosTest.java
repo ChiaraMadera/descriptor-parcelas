@@ -66,6 +66,24 @@ class GrafoDeSegmentosTest {
     }
 
     @Test
+    void unExtremoNoSePegaAUnaEsquinaArmadaAlCerrarOtroHueco() {
+        // 0 y 0.75 están a 0.75 m: aunque el del medio se una con uno de ellos, el otro no puede pegarse a esa unión.
+        GrafoDeSegmentos grafo = new GrafoDeSegmentos(
+                List.of(segmento(0.375, 0, 0.375, 10), segmento(0, 0, 0, -10), segmento(0.75, 0, 0.75, -10)), 0.05);
+
+        grafo.cerrarHuecos(0.5);
+
+        assertThat(grafo.grado(nodoEn(grafo, 0.375, 0))).isEqualTo(2);
+        int sueltos = 0;
+        for (double x : new double[] {0, 0.75}) {
+            if (grafo.grado(nodoEn(grafo, x, 0)) == 1) {
+                sueltos++;
+            }
+        }
+        assertThat(sueltos).isEqualTo(1);
+    }
+
+    @Test
     void juntaTresExtremosSiTodosEstanCercaEntreSi() {
         GrafoDeSegmentos grafo = new GrafoDeSegmentos(
                 List.of(segmento(10, 0, 10, -10), segmento(10.3, 0, 20, 0), segmento(10.15, 0.2, 10.15, 10)), 0.05);
@@ -196,6 +214,29 @@ class GrafoDeSegmentosTest {
         int derecha = nodoEn(grafo, 10.2, 0);
         assertThat(grafo.vecinos(izquierda).contains(derecha)).isTrue();
         assertThat(grafo.largoDelHueco(izquierda, derecha)).isCloseTo(0.4, within(1e-9));
+    }
+
+    @Test
+    void unTramoQueApareceAlPartirTambienRespetaSusCortes() {
+        // P-B llega en T a A-B (a 0.40 m) y además está cortada en Q. No debe quedar un tramo P-B directo.
+        Segmento ab = segmento(0, 0, 10, 0);
+        Segmento pb = segmento(5, 0.4, 10, 0);
+        Segmento q1 = segmento(7.5, 0.2, 7, 5);
+        Segmento q2 = segmento(7.5, 0.2, 8, 5);
+
+        for (List<Segmento> orden : List.of(
+                List.of(ab, pb, q1, q2), List.of(pb, q1, q2, ab), List.of(q1, q2, pb, ab), List.of(pb, ab, q2, q1))) {
+            GrafoDeSegmentos grafo = new GrafoDeSegmentos(orden, 0.05);
+            grafo.cerrarHuecos(0.5);
+
+            int p = nodoEn(grafo, 5, 0.4);
+            int q = nodoEn(grafo, 7.5, 0.2);
+            int b = nodoEn(grafo, 10, 0);
+            assertThat(grafo.vecinos(p).contains(b)).isFalse();
+            assertThat(grafo.vecinos(p).contains(q)).isTrue();
+            assertThat(grafo.vecinos(q).contains(b)).isTrue();
+            assertThat(grafo.vecinos(nodoEn(grafo, 0, 0)).contains(p)).isTrue();
+        }
     }
 
     @Test

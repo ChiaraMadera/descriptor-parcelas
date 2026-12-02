@@ -2,10 +2,12 @@ package com.chiaramadera.descriptorparcelas.dominio.deteccion;
 
 import com.chiaramadera.descriptorparcelas.dominio.dibujo.Punto;
 import com.chiaramadera.descriptorparcelas.dominio.dibujo.Segmento;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -46,6 +48,12 @@ final class GrafoDeSegmentos {
      * lados de la parcela y el lado de una vecina). Las aristas movidas registran el largo del hueco que se cerró.
      */
     void cerrarHuecos(double toleranciaHueco) {
+        List<Integer> esquinasOriginales = new ArrayList<>();
+        for (int i = 0; i < nodos.size(); i++) {
+            if (grado(i) >= 2) {
+                esquinasOriginales.add(i);
+            }
+        }
         List<Integer> sueltos = new ArrayList<>();
         Map<Celda, List<Integer>> grillaDeSueltos = new HashMap<>();
         for (int i = 0; i < nodos.size(); i++) {
@@ -97,17 +105,18 @@ final class GrafoDeSegmentos {
                 }
             }
         }
-        pegarSueltosAEsquinas(toleranciaHueco);
+        pegarSueltosAEsquinas(esquinasOriginales, toleranciaHueco);
         partirEnUnionesT(toleranciaHueco);
     }
 
     /**
      * Un extremo suelto cerca de una esquina (la línea que no llega al vértice de la parcela) se une a la esquina más
-     * cercana.
+     * cercana. Solo cuentan las esquinas que ya estaban en el dibujo: una esquina armada al juntar extremos sueltos
+     * podría encadenar huecos más grandes que la tolerancia.
      */
-    private void pegarSueltosAEsquinas(double toleranciaHueco) {
+    private void pegarSueltosAEsquinas(List<Integer> esquinasOriginales, double toleranciaHueco) {
         Map<Celda, List<Integer>> grillaDeEsquinas = new HashMap<>();
-        for (int i = 0; i < nodos.size(); i++) {
+        for (int i : esquinasOriginales) {
             if (grado(i) >= 2) {
                 grillaDeEsquinas
                         .computeIfAbsent(celdaDe(nodos.get(i), toleranciaHueco), c -> new ArrayList<>())
@@ -196,7 +205,28 @@ final class GrafoDeSegmentos {
                 puentes.merge(new Arista(suelto, punta), desvioMasCercano.get(suelto), Math::max);
             }
         });
-        cortes.forEach(this::partir);
+        aplicarCortes(cortes);
+    }
+
+    /**
+     * Parte cada línea en sus cortes. Si al partir una línea aparece un tramo que también tenía cortes (la línea P-B
+     * que llega en T a A-B y además está cortada en Q), ese tramo se vuelve a partir: así el resultado no depende de
+     * qué línea se parte primero y ningún tramo saltea un corte.
+     */
+    private void aplicarCortes(Map<Arista, List<Integer>> cortes) {
+        Deque<Arista> pendientes = new ArrayDeque<>(cortes.keySet());
+        int limite = (cortes.size() + 1) * (nodos.size() + 1);
+        for (int paso = 0; !pendientes.isEmpty() && paso < limite; paso++) {
+            Arista arista = pendientes.poll();
+            if (!capasDeArista.containsKey(arista)) {
+                continue;
+            }
+            for (Arista tramo : partir(arista, cortes.get(arista))) {
+                if (!tramo.equals(arista) && cortes.containsKey(tramo)) {
+                    pendientes.add(tramo);
+                }
+            }
+        }
     }
 
     /**
@@ -243,8 +273,8 @@ final class GrafoDeSegmentos {
         return Math.abs((b.x() - a.x()) * (p.y() - a.y()) - (b.y() - a.y()) * (p.x() - a.x())) / largo;
     }
 
-    /** Reemplaza la arista por una cadena que pasa por los nodos, ordenados desde un extremo. */
-    private void partir(Arista arista, List<Integer> intermedios) {
+    /** Reemplaza la arista por una cadena que pasa por los nodos, ordenados desde un extremo; devuelve los tramos. */
+    private List<Arista> partir(Arista arista, List<Integer> intermedios) {
         Punto a = nodos.get(arista.menor());
         Set<String> capasDeLaLinea = capasDeArista.remove(arista);
         double hueco = puentes.getOrDefault(arista, 0.0);
@@ -261,12 +291,16 @@ final class GrafoDeSegmentos {
         }));
         cadena.addFirst(arista.menor());
         cadena.addLast(arista.mayor());
+        List<Arista> tramos = new ArrayList<>();
         for (int i = 0; i + 1 < cadena.size(); i++) {
             unir(cadena.get(i), cadena.get(i + 1), capasDeLaLinea);
+            Arista tramo = new Arista(cadena.get(i), cadena.get(i + 1));
+            tramos.add(tramo);
             if (hueco > 0) {
-                puentes.merge(new Arista(cadena.get(i), cadena.get(i + 1)), hueco, Math::max);
+                puentes.merge(tramo, hueco, Math::max);
             }
         }
+        return tramos;
     }
 
     private static int primeroMayorOIgual(double[] ordenados, double valor) {
