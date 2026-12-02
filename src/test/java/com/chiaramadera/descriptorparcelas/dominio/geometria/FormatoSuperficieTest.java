@@ -61,7 +61,8 @@ class FormatoSuperficieTest {
                 "Sup. 0Has 567,27m2                    | 567.27",
                 "Sup. 1.500Ha 0m²                      | 15000000",
                 "Sup.42Has 5475m²                      | 425475",
-                "Sup.19040.00m²                        | 19040.00"
+                "Sup.19040.00m²                        | 19040.00",
+                "SUPERFICIE: 34HAS 2004.00M2           | 342004.00"
             })
     void leeVariantesReales(String texto, String esperado) {
         assertThat(FormatoSuperficie.parse(texto)).isEqualByComparingTo(esperado);
@@ -73,6 +74,22 @@ class FormatoSuperficieTest {
         String largo = "1.".repeat(50_000) + "x";
 
         assertThatThrownBy(() -> FormatoSuperficie.parse(largo)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @Timeout(2)
+    void procesaSeparadoresRepetidosEnTiempoLineal() {
+        String largo = "1..".repeat(50_000) + "x";
+
+        assertThatThrownBy(() -> FormatoSuperficie.parse(largo)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @Timeout(2)
+    void encuentraLaSuperficieAlFinalDeUnTextoLargo() {
+        String largo = "1..".repeat(50_000) + " Sup. 42Has 5475m²";
+
+        assertThat(FormatoSuperficie.parse(largo)).isEqualByComparingTo("425475");
     }
 
     @Test
