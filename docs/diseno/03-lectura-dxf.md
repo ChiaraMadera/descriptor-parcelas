@@ -89,7 +89,25 @@ Clases de `dominio.deteccion`: `DetectorDeParcelas` (el algoritmo), `GrafoDeSegm
 7. **Superficie declarada y designación:** el texto "Sup. …" que se puede leer con `FormatoSuperficie` y el texto "dígitos-dígitos" que estén dentro del polígono (algoritmo del rayo). Si no hay ninguno adentro y el plano tiene uno solo, se usa ese.
 8. **Orden de los candidatos:** primero los que coinciden con su superficie escrita (a menos del 1 %), después los de más vértices y, a igualdad, los más cercanos a la superficie escrita. Dos parcelas distintas con los mismos nombres (por ejemplo, la parcela dibujada dos veces en el archivo) son dos candidatos: se distinguen por su geometría, no por sus nombres.
 
-**Pendiente (rama `feature/analizar-plano`):** los linderos de cada lado (el texto más cercano al punto medio que no sea etiqueta, medida, ángulo ni superficie) y el armado de la `Parcela` con `CalculadoraGeometrica`.
+## Caso de uso `AnalizarPlano` (implementado)
+
+```java
+// aplicacion
+public final class AnalizarPlano {
+    public AnalizarPlano(List<LectorDePlano> lectores);     // detector y calculadora con tolerancias por defecto
+    public AnalisisDePlano analizar(String nombreArchivo, InputStream archivo);
+}
+public record AnalisisDePlano(List<ParcelaDetectada> parcelas, List<String> avisos) {}
+public record ParcelaDetectada(Parcela parcela, @Nullable String designacion, List<String> avisos) {}
+```
+
+1. Elige el primer lector que soporta el nombre del archivo; si ninguno lo soporta, lanza `FormatoNoSoportadoException` con un mensaje para el usuario.
+2. Lee el `Dibujo` y detecta los candidatos.
+3. Arma cada `Parcela` con `CalculadoraGeometrica.construir`: medidas, rumbos, ángulos y superficie calculada, más la superficie declarada del candidato.
+4. Si un candidato no forma una parcela válida (por ejemplo, dos vértices con el mismo nombre), lo descarta con un aviso y sigue con los demás.
+5. Junta los avisos generales (de la lectura y de la detección) en `AnalisisDePlano` y deja los de cada parcela en `ParcelaDetectada`.
+
+**Linderos:** quedan vacíos. En la demo los carga la secretaria (RF-16, HU-05); detectarlos en el plano es RF-08, de v1. La idea para entonces: el texto fuera del polígono más cercano a cada lado que no sea nombre de vértice, medida, ángulo, superficie ni designación, copiado a los lados contiguos casi alineados ("colindando estos tres lados con Camino público").
 
 ## Criterios de aceptación
 
