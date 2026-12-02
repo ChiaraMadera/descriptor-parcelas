@@ -93,11 +93,13 @@ final class TextoDxf {
      * Texto apilado ({@code \S1/2;}, {@code \S+0.1^-0.1;}, {@code \S1#2;}): es contenido visible, como una fracción o
      * una tolerancia. Se escribe en una línea con {@code /} entre las dos partes, sea cual sea el separador original.
      *
-     * <p>Termina en el primer {@code ;} sin escapar. Una barra invertida deja literal el carácter siguiente: {@code \;}
+     * <p>Solo el primer separador sin escapar ({@code /}, {@code ^} o {@code #}) divide las partes; los siguientes son
+     * texto: {@code \\S1/2#3;} → {@code 1/2#3}. Termina en el primer {@code ;} sin escapar. Una barra invertida deja literal el carácter siguiente: {@code \;}
      * es un punto y coma visible y {@code \^} un acento circunflejo, no un separador.
      */
     private static int agregarApilado(String crudo, int inicio, StringBuilder resultado) {
         int i = inicio + 2;
+        boolean separadorUsado = false;
         while (i < crudo.length()) {
             char c = crudo.charAt(i);
             if (c == ';') {
@@ -106,8 +108,12 @@ final class TextoDxf {
             if (c == '\\' && i + 1 < crudo.length()) {
                 resultado.append(crudo.charAt(i + 1));
                 i += 2;
+            } else if (!separadorUsado && (c == '/' || c == '^' || c == '#')) {
+                resultado.append('/');
+                separadorUsado = true;
+                i++;
             } else {
-                resultado.append(c == '^' || c == '#' ? '/' : c);
+                resultado.append(c);
                 i++;
             }
         }
