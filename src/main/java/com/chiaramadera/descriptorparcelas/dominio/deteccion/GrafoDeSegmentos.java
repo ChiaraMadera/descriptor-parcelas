@@ -198,13 +198,22 @@ final class GrafoDeSegmentos {
         }
         Set<Integer> yaTocanUnaLinea = new HashSet<>();
         cortes.values().forEach(yaTocanUnaLinea::addAll);
-        lineaMasCercana.forEach((suelto, arista) -> {
-            if (!yaTocanUnaLinea.contains(suelto)) {
+        // Los extremos sueltos se unen del más cercano al más lejano. Se saltea una unión cruzada: el extremo P quiere
+        // unirse a la línea A-B, pero la línea de P ya va a cortarse en A o en B. Aplicar las dos haría que cada corte
+        // deshaga el otro.
+        List<Integer> sueltos = new ArrayList<>(lineaMasCercana.keySet());
+        sueltos.sort(Comparator.comparingDouble((Integer suelto) -> desvioMasCercano.get(suelto))
+                .thenComparing(lineaMasCercana::get, this::compararPorPosicion));
+        for (int suelto : sueltos) {
+            Arista arista = lineaMasCercana.get(suelto);
+            int punta = vecinos.get(suelto).iterator().next();
+            List<Integer> cortesDeSuLinea = cortes.getOrDefault(new Arista(suelto, punta), List.of());
+            boolean cruzada = cortesDeSuLinea.contains(arista.menor()) || cortesDeSuLinea.contains(arista.mayor());
+            if (!yaTocanUnaLinea.contains(suelto) && !cruzada) {
                 cortes.computeIfAbsent(arista, x -> new ArrayList<>()).add(suelto);
-                int punta = vecinos.get(suelto).iterator().next();
                 puentes.merge(new Arista(suelto, punta), desvioMasCercano.get(suelto), Math::max);
             }
-        });
+        }
         aplicarCortes(cortes);
     }
 
@@ -215,8 +224,14 @@ final class GrafoDeSegmentos {
      */
     private void aplicarCortes(Map<Arista, List<Integer>> cortes) {
         Deque<Arista> pendientes = new ArrayDeque<>(cortes.keySet());
-        int limite = (cortes.size() + 1) * (nodos.size() + 1);
-        for (int paso = 0; !pendientes.isEmpty() && paso < limite; paso++) {
+        // Cada corte agrega un tramo; con los cortes cruzados descartados, la cola se vacía. El límite solo protege de
+        // un error: si se alcanza, falla en vez de devolver un grafo incompleto. En long, porque en planos grandes el
+        // producto no entra en un int.
+        long limite = (cortes.size() + 1L) * (nodos.size() + 1L);
+        for (long paso = 0; !pendientes.isEmpty(); paso++) {
+            if (paso >= limite) {
+                throw new IllegalStateException("No se pudieron aplicar todas las uniones en T del dibujo");
+            }
             Arista arista = pendientes.poll();
             if (!capasDeArista.containsKey(arista)) {
                 continue;

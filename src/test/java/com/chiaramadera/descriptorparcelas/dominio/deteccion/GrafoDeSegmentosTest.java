@@ -240,6 +240,24 @@ class GrafoDeSegmentosTest {
     }
 
     @Test
+    @Timeout(value = 5, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void dosExtremosQueQuierenUnirseCadaUnoALaLineaDelOtroNoSeDeshacenEntreSi() {
+        // A queda a 0.29 m de la línea P-B y P a 0.49 m de la línea A-B; A y P están a 0.51 m, así que no se juntan.
+        GrafoDeSegmentos grafo =
+                new GrafoDeSegmentos(List.of(segmento(0, 0, 0.3, 0), segmento(0.15, 0.49, 0.3, 0)), 0.05);
+
+        grafo.cerrarHuecos(0.5);
+
+        int a = nodoEn(grafo, 0, 0);
+        int p = nodoEn(grafo, 0.15, 0.49);
+        int b = nodoEn(grafo, 0.3, 0);
+        assertThat(grafo.vecinos(p)).isEqualTo(Set.of(a));
+        assertThat(grafo.vecinos(a)).isEqualTo(Set.of(p, b));
+        // El hueco queda en la línea del extremo que no llegaba: A-B.
+        assertThat(grafo.largoDelHueco(a, b)).isCloseTo(0.287, within(0.001));
+    }
+
+    @Test
     @Timeout(5)
     void construyeUnaGrillaGrandeEnTiempoRazonable() {
         List<Segmento> segmentos = new ArrayList<>();
