@@ -19,7 +19,7 @@ Leer un archivo DXF exportado de AutoCAD, encontrar el polígono de la parcela c
 La lectura se divide en dos partes, para que el lector de PDF (v2) reutilice la detección:
 
 1. **Lectura** (adaptador, `infraestructura.dxf`): traduce el archivo a un `Dibujo` genérico, con segmentos, textos y símbolos. No sabe nada de parcelas. **Rama `feature/lectura-dxf`.**
-2. **Detección** (dominio, `dominio.deteccion`): busca en el `Dibujo` los polígonos con vértices nombrados y devuelve candidatos. No sabe nada de DXF. **Rama `feature/deteccion-parcelas`.**
+2. **Detección** (dominio, `dominio.deteccion`): busca en el `Dibujo` los polígonos con vértices nombrados y devuelve candidatos. No sabe nada de DXF. **Rama `feature/deteccion-parcelas` (implementada).**
 
 El caso de uso `AnalizarPlano` (en `aplicacion`, rama `feature/analizar-plano`) los une: elige el lector que soporta el archivo, detecta los candidatos y arma cada `Parcela` con `CalculadoraGeometrica`.
 
@@ -42,16 +42,19 @@ public class LectorDePlanoDxf implements LectorDePlano { ... }
 final class LectorParesDxf { ... }                          // texto → pares código/valor, con su codificación
 final class TextoDxf { ... }                                // limpia MTEXT y decodifica \U+XXXX
 
-// dominio.deteccion (rama siguiente)
+// dominio.deteccion
 public record Candidato(
-    List<Vertice> vertices,                                 // orden de recorrido
-    List<String> linderos,                                  // por lado, null si no se encontró
-    BigDecimal superficieDeclarada,                         // del texto "Sup. ...", null si no hay
-    String designacion,                                     // "1234-5678", null si no hay
-    double puntaje                                          // para ordenar candidatos
+    List<Vertice> vertices,                                 // sentido horario, desde el primer nombre
+    double superficie,                                      // calculada, en m²
+    @Nullable BigDecimal superficieDeclarada,               // del texto "Sup. ...", null si no hay
+    @Nullable String designacion,                           // "1234-5678", null si no hay
+    List<String> avisos                                     // huecos cerrados en sus lados
 ) {}
+public record ResultadoDeteccion(List<Candidato> candidatos, List<String> avisos) {}
 public final class DetectorDeParcelas {
-    public ResultadoDeteccion detectar(Dibujo dibujo);      // candidatos + avisos
+    public DetectorDeParcelas();                            // tolerancias por defecto: 0.05 m y 0.5 m
+    public DetectorDeParcelas(double toleranciaUnion, double toleranciaHueco);
+    public ResultadoDeteccion detectar(Dibujo dibujo);
 }
 ```
 
@@ -67,20 +70,26 @@ public final class DetectorDeParcelas {
 - Errores con mensaje para el usuario (`PlanoInvalidoException`): archivo vacío, no DXF, DXF binario (explica cómo guardarlo como ASCII), sin sección de entidades, coordenadas que no son números, entidades incompletas.
 - Verificación con los 5 planos de ejemplo: la cantidad de segmentos, textos y símbolos, y el contenido de los 838 textos, coinciden con la librería de referencia ezdxf.
 
-## Algoritmo
+## Algoritmo de detección (implementado)
 
-1. **Leer entidades** del espacio modelo:
-   - `LINE` → segmento (códigos 10/20 inicio, 11/21 fin).
-   - `LWPOLYLINE` → segmentos consecutivos; si el flag 70 tiene el bit 1, se cierra.
-   - `TEXT`/`MTEXT` → texto + posición + altura. En `MTEXT` se limpian códigos de formato (`\P`, `{\f...;}`).
-   - La geometría de los bloques (`INSERT`) **no** se usa para armar el polígono.
-2. **Grafo:** cada extremo es un nodo; los extremos a menos de `toleranciaUnion` (por defecto 0.05 m) se unen. Si se usa una tolerancia mayor para cerrar un hueco, se agrega un aviso.
-3. **Etiquetas de vértice:** textos que cumplen `^([A-Z]\d{0,2}|\d{1,3})$`. Cada una se asigna al nodo de grado ≥ 2 más cercano, dentro de `12 × altura del texto`.
-4. **Aristas entre vértices nombrados:** desde cada nodo nombrado se sigue cada línea, pasando por nodos intermedios sin nombre de grado 2, hasta llegar a otro nodo nombrado.
-5. **Ciclos:** recorrido de caras del grafo plano (en cada nodo se toma el giro más cerrado). Cada cara cerrada es un candidato.
-6. **Puntaje:** más vértices nombrados primero; a igualdad, la superficie más cercana a la declarada en el texto `Sup.`.
-7. **Linderos:** para cada lado, el texto más cercano a su punto medio que no sea etiqueta, medida, ángulo ni superficie, dentro de una distancia máxima. Si no hay, null (lo completa el usuario).
-8. **Superficie declarada y designación:** se buscan con expresiones regulares (`Sup\.?…`, `\d{3,4}-\d{4}`).
+Clases de `dominio.deteccion`: `DetectorDeParcelas` (el algoritmo), `GrafoDeSegmentos`, `NombreDeVertice`, `AsignacionOptima` y `Poligonos`.
+
+1. **Grafo** (`GrafoDeSegmentos`): cada extremo de segmento es un nodo; los extremos a menos de `toleranciaUnion` (0.05 m) son el mismo nodo. Para buscar nodos cercanos usa una grilla de celdas del tamaño de la tolerancia.
+2. **Huecos** (`cerrarHuecos`, hasta `toleranciaHueco` = 0.5 m), en tres pasos:
+   - Los extremos sueltos cercanos entre sí se funden en un nodo.
+   - Un extremo suelto cerca de una esquina se pega a la esquina.
+   - **Uniones en T:** una línea que termina sobre otra (la división entre dos lotes que llega al contorno) parte a la otra en ese punto.
+   
+   Cada hueco cerrado queda registrado con su largo y se informa en el candidato: "Se cerró un hueco de 0.35 m entre dos líneas del lado 8-9."
+3. **Nombres de vértice** (`NombreDeVertice`): una letra mayúscula con hasta dos dígitos (`A`, `F2`) o un número de hasta tres dígitos (`39`). Se reconocen recorriendo el texto, sin expresiones regulares.
+4. **Asignación de nombres a esquinas:** cada nombre puede ir a una esquina (nodo con 2 o más líneas) a menos de 4 alturas de texto. Se busca la asignación con más nombres asignados y, entre esas, la de menor distancia total (algoritmo húngaro, `AsignacionOptima`, resuelto por grupos de etiquetas que compiten por las mismas esquinas). Elegir para cada nombre su esquina más cercana falla cuando las etiquetas están amontonadas.
+   - **Capa del perímetro:** en una primera pasada se cuenta qué capa toca más esquinas nombradas; después se asigna prefiriendo las esquinas de esa capa y recién al final se usan las demás. Así una esquina de un alambrado o de un camino que queda más cerca de la etiqueta no le gana al vértice verdadero. No hace falta saber de antemano cómo se llama la capa.
+5. **Lados:** desde cada nodo nombrado se sigue cada línea hasta otro nodo nombrado. En los nodos sin nombre se sigue derecho (la línea que dobla menos de 10°), porque ahí pueden llegar líneas de los vecinos. El camino se acepta solo si es **recto**: ningún nodo intermedio se aparta más de `toleranciaHueco` de la recta entre los dos vértices. Una línea quebrada entre dos vértices (un alambrado interior) no es un lado.
+6. **Caras:** recorrido de caras del grafo plano, doblando siempre lo más posible a la derecha. Las caras interiores quedan en sentido horario (área con signo negativa); la exterior se descarta. Cada cara es un candidato, rotado para empezar por el primer nombre (letras antes que números).
+7. **Superficie declarada y designación:** el texto "Sup. …" que se puede leer con `FormatoSuperficie` y el texto "dígitos-dígitos" que estén dentro del polígono (algoritmo del rayo). Si no hay ninguno adentro y el plano tiene uno solo, se usa ese.
+8. **Orden de los candidatos:** primero los que coinciden con su superficie escrita (a menos del 1 %), después los de más vértices y, a igualdad, los más cercanos a la superficie escrita. Los candidatos repetidos se descartan.
+
+**Pendiente (rama `feature/analizar-plano`):** los linderos de cada lado (el texto más cercano al punto medio que no sea etiqueta, medida, ángulo ni superficie) y el armado de la `Parcela` con `CalculadoraGeometrica`.
 
 ## Criterios de aceptación
 
@@ -88,15 +97,16 @@ Archivos en `src/test/resources/planos/`.
 
 | # | Dado | Entonces |
 |---|------|----------|
-| 1 | `plano-6-lados.dxf` | el primer candidato tiene 6 vértices: E, H, G, F, C, D (en ese orden o rotado) |
+| 1 | `plano-6-lados.dxf` | un candidato: C, D, E, H, G, F; superficie 425475.55 ± 0.01; designación `9999-0001` |
 | 2 | `plano-6-lados` → `CalculadoraGeometrica.construir` | medidas, ángulos y rumbos iguales a la descripción de referencia; superficie 425475.55 ± 0.01 |
 | 3 | `plano-6-lados` | superficie declarada `425475` (texto "Sup. 42Has 5475m²") |
-| 4 | `plano-41-lados.dxf` | un candidato con 41 vértices, incluidos F, D, E y del 1 al 39 sin el 3 |
-| 5 | `plano-31-lados-con-hueco.dxf` (hueco de 34 cm) | encuentra el polígono de 31 vértices y devuelve un aviso de hueco cerrado |
-| 6 | Un DXF con solo texto, sin líneas | `ResultadoLectura` sin candidatos y aviso "No se encontró un polígono cerrado" |
+| 4 | `plano-41-lados.dxf` | un candidato con 41 vértices: D, E, F y del 1 al 39 sin el 3 |
+| 5 | `plano-31-lados-con-hueco.dxf` (hueco de 34 cm) | el polígono de 31 vértices, del 1 al 31, con el aviso "Se cerró un hueco de 0.35 m entre dos líneas del lado 8-9." |
+| 5b | `plano-3-lotes.dxf` | los 3 lotes de la subdivisión primero, cada uno a menos del 0,1 % de su superficie escrita |
+| 6 | Un dibujo sin polígonos con nombres | sin candidatos y el aviso "No se encontró ningún polígono cerrado con nombres de vértice en sus esquinas." |
 | 7 | Un archivo que no es DXF | `IllegalArgumentException` "El archivo no es un DXF válido" |
 | 8 | `soporta("plano.DXF")` | `true` (sin importar mayúsculas); `soporta("plano.dwg")` → `false` |
 
 ## Fuera de alcance
 
-Arcos (lados curvos), DWG directo, archivos con varios lotes (v1, varios lotes: hoy se devuelven como candidatos separados, sin relacionarlos).
+Arcos (lados curvos) y DWG directo. Los lotes de una subdivisión se detectan como candidatos separados; relacionarlos entre sí (linderos entre lotes) queda para v1.

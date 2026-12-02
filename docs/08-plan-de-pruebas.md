@@ -21,10 +21,10 @@ Los archivos que dio la oficina son **ejemplos** del tipo de plano que se sube, 
 
 | Fixture | Situación que cubre | Qué se espera |
 |---------|---------------------|---------------|
-| `plano-6-lados.dxf` | Caso base: contorno con líneas sueltas en la capa `0`, mojones como bloques, letras de vértice | 6 vértices detectados; medidas y ángulos iguales a los escritos; superficie 425475.55 m² |
-| `plano-41-lados.dxf` | Muchos vértices, nombres mezclados (letras y números) con un salto en la numeración, contorno en capa propia | 41 vértices detectados; medidas y ángulos coinciden con los textos del plano |
-| `plano-31-lados-con-hueco.dxf` | Dos líneas que no se tocan (hueco de 34 cm) y la parcela copiada 3 veces en el archivo | Polígono de 31 vértices con aviso de hueco cerrado; las copias sin nombres no se eligen |
-| `plano-3-lotes.dxf` | Subdivisión: varios lotes que comparten lados, varios dibujos en el mismo archivo, decimales con coma | (v1) 3 lotes con sus linderos entre sí |
+| `plano-6-lados.dxf` | Caso base: contorno con líneas sueltas en la capa `0`, mojones como bloques, letras de vértice | 6 vértices detectados; medidas y ángulos iguales a los escritos; superficie 425475.55 m² ✅ |
+| `plano-41-lados.dxf` | Muchos vértices, nombres mezclados (letras y números) con un salto en la numeración, contorno en capa propia | 41 vértices detectados ✅; medidas y ángulos coinciden con los textos del plano |
+| `plano-31-lados-con-hueco.dxf` | Dos líneas que no se tocan (hueco de 34 cm) y la parcela copiada 3 veces en el archivo | Polígono de 31 vértices con aviso de hueco cerrado; las copias sin nombres no se eligen ✅ |
+| `plano-3-lotes.dxf` | Subdivisión: varios lotes que comparten lados, varios dibujos en el mismo archivo, decimales con coma | Los 3 lotes detectados por separado ✅; (v1) sus linderos entre sí |
 | `plano-mensura-subdivision.dxf` | Mensura y subdivisión con vértices combinados (`A1`, `C1`) | (v1) todos los lotes detectados |
 | `descripcion-*.txt` | Descripciones de ejemplo en texto plano | Referencia para el generador y para la verificación (v2) |
 
@@ -34,6 +34,9 @@ Además, **casos sintéticos** construidos en código (no requieren archivos):
 - El mismo rectángulo recorrido en sentido antihorario.
 - Polígono cóncavo (con un ángulo mayor a 180°).
 - Archivos inválidos: vacío, binario, DXF sin líneas, DXF sin nombres de vértice.
+- Detección: hueco entre dos líneas, lado partido en varias líneas, alambrado interior quebrado, lotes divididos por una línea en T, esquina de otra capa más cerca de la etiqueta.
+
+Los tests con los fixtures están en `DeteccionEnPlanosDeEjemploTest` (lectura + detección de punta a punta).
 
 ## Criterios de salida de la demo
 

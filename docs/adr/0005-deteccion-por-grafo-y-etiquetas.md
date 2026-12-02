@@ -32,3 +32,14 @@ No se depende del nombre de la capa.
 - Un prototipo con este método detectó correctamente planos de 6 y 41 lados.
 - Requiere tolerancias configurables y avisos claros cuando se cierra un hueco.
 - Si un plano no tiene nombres de vértice, no se puede detectar: se informa y se ofrece la carga manual (HU-13).
+
+## Ajustes al implementarlo (2026-12-02)
+
+Probando con los planos de ejemplo hicieron falta cuatro reglas más (detalle en [diseño 03](../diseno/03-lectura-dxf.md)):
+
+- **Asignación óptima de nombres:** el nodo más cercano a cada etiqueta no alcanza cuando las etiquetas están amontonadas; se busca la menor distancia total (algoritmo húngaro).
+- **Capa del perímetro, deducida:** se prefiere la capa que toca más vértices nombrados. Sigue sin exigirse un nombre de capa.
+- **Los lados son rectos:** un camino quebrado entre dos vértices no es un lado.
+- **Uniones en T:** una línea que termina sobre otra la parte, para separar lotes de una subdivisión.
+
+Con estas reglas se detectan bien los planos de 6, 41 y 31 lados y los 3 lotes de la subdivisión.
