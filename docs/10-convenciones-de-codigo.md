@@ -38,6 +38,7 @@ Antes de cada commit: `./mvnw spotless:apply verify`.
 - **Métodos cortos**, con un solo nivel de abstracción. Si un método necesita comentarios para separar partes, cada parte es un método.
 - **Composición antes que herencia.** Interfaces para los puntos de extensión (los puertos, como `LectorDePlano`).
 - **YAGNI:** no se escribe código "por si acaso". Se agrega cuando una historia lo pide.
+- **Texto externo** (planos, descripciones): si una expresión regular necesita repetir grupos o reintentar búsquedas (`find()`) sobre números, se recorre el texto a mano, con un solo paso y tiempo lineal (ver `FormatoNumero` y `FormatoSuperficie`). Las expresiones que se usen no llevan grupos repetidos como `(?:[.,]\d+)*` (Java los resuelve con recursión) y usan cuantificadores posesivos (`*+`, `++`). Todo lo que procesa texto externo tiene tests con textos muy largos y `@Timeout`, incluidos los casos patológicos (`"1..".repeat(50_000)`). SonarQube y CodeRabbit lo revisan en cada PR.
 
 ## Errores
 
