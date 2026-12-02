@@ -12,10 +12,12 @@ import com.chiaramadera.descriptorparcelas.dominio.dibujo.Texto;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class LectorDePlanoDxfTest {
 
@@ -344,6 +346,21 @@ class LectorDePlanoDxfTest {
         assertThatThrownBy(() -> leer(dxf))
                 .isInstanceOf(PlanoInvalidoException.class)
                 .hasMessageContaining("no es un número");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"NaN", "Infinity", "-Infinity", "1e309"})
+    void rechazaNumerosQueNoSonFinitos(String valor) {
+        DxfDePrueba lineaConX = DxfDePrueba.nuevo().crudo(0, "LINE", 10, valor, 20, 0.0, 11, 1.0, 21, 1.0);
+        DxfDePrueba polilineaConY =
+                DxfDePrueba.nuevo().crudo(0, "LWPOLYLINE", 90, 2, 70, 0, 10, 0.0, 20, valor, 10, 1.0, 20, 1.0);
+        DxfDePrueba textoConAltura = DxfDePrueba.nuevo().crudo(0, "TEXT", 10, 0.0, 20, 0.0, 40, valor, 1, "E");
+
+        for (DxfDePrueba dxf : List.of(lineaConX, polilineaConY, textoConAltura)) {
+            assertThatThrownBy(() -> leer(dxf))
+                    .isInstanceOf(PlanoInvalidoException.class)
+                    .hasMessageContaining("no es un número válido");
+        }
     }
 
     @Test

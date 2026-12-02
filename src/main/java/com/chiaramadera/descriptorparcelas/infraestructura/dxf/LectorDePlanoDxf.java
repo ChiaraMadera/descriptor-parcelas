@@ -65,13 +65,7 @@ public class LectorDePlanoDxf implements LectorDePlano {
     @Override
     public Dibujo leer(InputStream archivo) {
         List<ParDxf> pares = LectorParesDxf.leer(leerBytes(archivo));
-        int inicio = inicioDeEntidades(pares);
-        try {
-            return new Traductor(pares).traducir(inicio);
-        } catch (NumberFormatException e) {
-            throw new PlanoInvalidoException(
-                    "El archivo DXF tiene una coordenada o una medida que no es un número.", e);
-        }
+        return new Traductor(pares).traducir(inicioDeEntidades(pares));
     }
 
     private static byte[] leerBytes(InputStream archivo) {
@@ -323,12 +317,12 @@ public class LectorDePlanoDxf implements LectorDePlano {
             if (valor == null) {
                 throw entidadIncompleta(entidad);
             }
-            return Double.parseDouble(valor.strip());
+            return ParDxf.numero(valor);
         }
 
         private static double numeroOpcional(List<ParDxf> entidad, int codigo, double siFalta) {
             String valor = textoOpcional(entidad, codigo);
-            return valor == null ? siFalta : Double.parseDouble(valor.strip());
+            return valor == null ? siFalta : ParDxf.numero(valor);
         }
 
         private static @Nullable String textoOpcional(List<ParDxf> entidad, int codigo) {
