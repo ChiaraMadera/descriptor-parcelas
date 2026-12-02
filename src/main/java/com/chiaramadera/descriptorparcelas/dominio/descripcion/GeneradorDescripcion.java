@@ -4,6 +4,7 @@ import com.chiaramadera.descriptorparcelas.dominio.geometria.FormatoSuperficie;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Lado;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Parcela;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +17,9 @@ import org.jspecify.annotations.Nullable;
  * parcela; para empezar por otro, usar {@link Parcela#empezandoDesde(String)}.
  */
 public final class GeneradorDescripcion {
+
+    /** Las medidas van siempre con 2 decimales, redondeadas como en los cálculos (RN-03): {@code 200.00m}. */
+    private static final int DECIMALES_MEDIDA = 2;
 
     private static final List<String> CANTIDADES_EN_LETRAS =
             List.of("dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez");
@@ -48,14 +52,15 @@ public final class GeneradorDescripcion {
 
     private static void escribirEncabezado(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
         texto.append("Inmueble ubicado en el Departamento ")
-                .append(encabezado.departamento())
+                .append(unaLinea(encabezado.departamento()))
                 .append(", Pedanía ")
-                .append(encabezado.pedania());
-        if (encabezado.tieneLugar()) {
-            texto.append(", Lugar denominado ").append(encabezado.lugar());
+                .append(unaLinea(encabezado.pedania()));
+        String lugar = encabezado.lugar();
+        if (lugar != null) {
+            texto.append(", Lugar denominado ").append(unaLinea(lugar));
         }
         texto.append(", que se designa como ")
-                .append(encabezado.designacion())
+                .append(unaLinea(encabezado.designacion()))
                 .append(", se describe como parcela de ")
                 .append(cantidadLados)
                 .append(" lados que ");
@@ -95,7 +100,9 @@ public final class GeneradorDescripcion {
         } else {
             texto.append(" hasta el vértice ").append(hasta).append(" mide ");
         }
-        texto.append(lado.medida().toPlainString())
+        texto.append(lado.medida()
+                        .setScale(DECIMALES_MEDIDA, RoundingMode.HALF_UP)
+                        .toPlainString())
                 .append("m (Lado ")
                 .append(lado.nombre())
                 .append(')');
@@ -144,18 +151,25 @@ public final class GeneradorDescripcion {
         return String.valueOf(cantidad);
     }
 
-    /**
-     * El lindero sin espacios al principio ni al final y con un solo espacio entre palabras, o nulo si está vacío.
-     * Recorre el texto una vez, sin expresiones regulares (convención para texto que carga el usuario).
-     */
+    /** El lindero en una línea (ver {@link #unaLinea(String)}), o nulo si está vacío. */
     private static @Nullable String limpio(@Nullable String lindero) {
         if (lindero == null) {
             return null;
         }
-        StringBuilder limpio = new StringBuilder(lindero.length());
+        String enUnaLinea = unaLinea(lindero);
+        return enUnaLinea.isEmpty() ? null : enUnaLinea;
+    }
+
+    /**
+     * El texto sin espacios al principio ni al final y con un solo espacio entre palabras: los saltos de línea y los
+     * espacios repetidos que cargue el usuario no deben partir el párrafo ni dejar dobles espacios. Recorre el texto una
+     * vez, sin expresiones regulares (convención para texto que carga el usuario).
+     */
+    static String unaLinea(String texto) {
+        StringBuilder limpio = new StringBuilder(texto.length());
         boolean espacioPendiente = false;
-        for (int i = 0; i < lindero.length(); i++) {
-            char caracter = lindero.charAt(i);
+        for (int i = 0; i < texto.length(); i++) {
+            char caracter = texto.charAt(i);
             if (Character.isWhitespace(caracter)) {
                 espacioPendiente = !limpio.isEmpty();
             } else {
@@ -166,6 +180,6 @@ public final class GeneradorDescripcion {
                 limpio.append(caracter);
             }
         }
-        return limpio.isEmpty() ? null : limpio.toString();
+        return limpio.toString();
     }
 }

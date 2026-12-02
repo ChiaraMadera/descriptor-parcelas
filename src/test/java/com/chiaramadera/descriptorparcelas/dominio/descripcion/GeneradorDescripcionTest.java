@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.chiaramadera.descriptorparcelas.dominio.geometria.CalculadoraGeometrica;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.Lado;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.Origen;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Parcela;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Vertice;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -52,6 +55,49 @@ class GeneradorDescripcionTest {
 
         assertThat(generador.generar(parcela))
                 .contains("Pedanía TEST, Lugar denominado PARAJE DE PRUEBA, que se designa como LOTE 1-1,");
+    }
+
+    @Test
+    void elEncabezadoQuedaEnUnaSolaLineaSinEspaciosDeMas() {
+        Parcela parcela = rectangulo()
+                .conEncabezado(new DatosEncabezado("SAN  JUSTO", "PEDANIA\tUNO", "PARAJE\nDE\r\nPRUEBA", "LOTE  1-1"));
+
+        String texto = generador.generar(parcela);
+
+        assertThat(texto)
+                .startsWith("Inmueble ubicado en el Departamento SAN JUSTO, Pedanía PEDANIA UNO, Lugar denominado"
+                        + " PARAJE DE PRUEBA, que se designa como LOTE 1-1, se describe")
+                .doesNotContain("  ", "\n", "\r", "\t");
+    }
+
+    @Test
+    void escribeLasMedidasSiempreConDosDecimales() {
+        Parcela calculada = rectangulo();
+        List<String> medidas = List.of("200", "100.005", "200.1", "99.99");
+        List<Lado> lados = new ArrayList<>();
+        for (int i = 0; i < calculada.lados().size(); i++) {
+            Lado lado = calculada.lados().get(i);
+            lados.add(new Lado(
+                    lado.desde(),
+                    lado.hasta(),
+                    new BigDecimal(medidas.get(i)),
+                    Origen.MANUAL,
+                    lado.rumbo(),
+                    lado.lindero()));
+        }
+        Parcela parcela = new Parcela(
+                calculada.encabezado(),
+                calculada.vertices(),
+                calculada.angulos(),
+                lados,
+                calculada.superficieCalculada(),
+                null);
+
+        assertThat(generador.generar(parcela))
+                .contains("mide 200.00m (Lado A-B)")
+                .contains("mide 100.01m (Lado B-C)")
+                .contains("mide 200.10m (Lado C-D)")
+                .contains("mide 99.99m (Lado D-A)");
     }
 
     @Test
