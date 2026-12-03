@@ -10,6 +10,8 @@ Una sola pantalla, en español, para que la secretaria suba el plano, revise los
 
 `src/main/resources/static/`: `index.html`, `app.js`, `estilos.css` y `fuentes/` (Public Sans y EB Garamond, autoalojadas, licencia OFL). HTML, CSS y JavaScript sin frameworks, servidos por el mismo Spring Boot en `http://localhost:8080`.
 
+El programa se llama **Sura**: el nombre va a la derecha de la barra como título principal de la página, con el logotipo del Estudio a la izquierda, y en el pie ("Hecho con ♥ por Chiara Madera").
+
 **Dirección visual: "la ficha catastral".** La identidad sale de la tarjeta del Estudio De Angelis (barra azul-carbón, logotipo en serif, la estación roja con sus visuales); la pantalla se arma como una cédula catastral: celdas blancas de hilo fino con rótulos en versalitas. El sistema completo está en `DESIGN.md` (raíz del proyecto) y el contexto del producto en `PRODUCT.md`. Se diseñó con las skills Impeccable y Modern Web Guidance.
 
 - Letra base de 18 px (la usuaria necesita letra grande) y cifras tabulares.
@@ -53,6 +55,9 @@ Prueba manual con checklist (documentada en el README del proyecto):
 - [ ] Subo un `.dwg` y veo la parcela, igual que con el `.dxf` (con el ODA File Converter instalado)
 - [ ] Sin el conversor instalado, subo un `.dwg` y veo el mensaje que explica qué instalar
 - [ ] Cambio el vértice de inicio a C y la descripción arranca en C
+- [ ] Recorro toda la pantalla solo con el teclado (Tab, Shift+Tab, Espacio, Enter) y siempre veo dónde está el foco
+- [ ] Con el zoom del navegador al 200 %, todo se lee y no aparece desplazamiento horizontal
+- [ ] Con NVDA (lector de pantalla gratuito de Windows) se anuncian los títulos, los errores y "Texto copiado"
 
 ## Fuera de alcance
 

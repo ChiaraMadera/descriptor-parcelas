@@ -1,5 +1,5 @@
 ---
-name: Descriptor de parcelas
+name: Sura
 description: La ficha catastral de la parcela, con la identidad del Estudio De Angelis
 colors:
   tinta: "#17202b"
@@ -86,7 +86,7 @@ components:
     padding: "1.5rem"
 ---
 
-# Design System: Descriptor de parcelas
+# Design System: Sura (descriptor de parcelas)
 
 ## Overview
 
@@ -101,7 +101,7 @@ Es una herramienta de trabajo (modo Operate): densidad moderada, letra más gran
 - Celdas apiladas que comparten el hilo, sin tarjetas redondeadas ni sombras.
 - Base tipográfica de 18 px; cifras tabulares en todos los datos.
 - Lo calculado es texto; lo editable, un campo sobre fondo de papel.
-- El rojo de la estación aparece solo en el logotipo y en el sello REVISAR.
+- El rojo de la estación aparece solo en el logotipo, el sello REVISAR y el corazón del pie.
 
 ## Colors
 
@@ -109,7 +109,7 @@ Es una herramienta de trabajo (modo Operate): densidad moderada, letra más gran
 - **Papel y celdas** (`papel`, `celda`, `celda-2`): el suelo frío de la página, las celdas blancas y el fondo de lo editable y de las cabeceras de tabla.
 - **Hilo** (`hilo`, `hilo-fuerte`): `hilo` para los bordes de celdas y tablas (decorativos); `hilo-fuerte` para el borde de campos y botones secundarios, con contraste de 3:1 o más sobre blanco.
 - **Acción** (`accion`, `accion-hover`, `foco`): botones principales, casillas y selección; el foco en azul más claro y siempre visible.
-- **Estación** (`estacion`): rojo de la tarjeta. Solo logotipo y sello REVISAR; nunca en botones ni en estados comunes.
+- **Estación** (`estacion`): rojo de la tarjeta. Solo logotipo, sello REVISAR y el corazón del pie; nunca en botones ni en estados comunes.
 - **Estados**: ámbar para avisos que no frenan, rojo de error con ícono y la palabra "Error". Nunca solo el color.
 
 ## Typography
@@ -146,12 +146,24 @@ Plana. La profundidad la dan el papel, las celdas blancas y el hilo; no hay somb
 - **Cuadro de superficies**: calculada y escrita en el plano, una debajo de la otra, y el sello COINCIDE (tinta de acción) o REVISAR (estación) según una tolerancia de 1 m²; sin superficie escrita, un recuadro simple.
 - **Avisos**: banda ámbar con ícono, encima de la tabla; no impiden generar.
 - **Girador**: `<progress>` indeterminado en anillo, más lento con `prefers-reduced-motion`.
+- **Marca**: como en la tarjeta, media Tierra (`imagenes/tierra.webp`, 240×120, fondo transparente) con la estación roja dibujada encima: el punto sobre el globo, abajo a la izquierda, y las visuales cruzándolo hacia arriba a la derecha. Un borde oscuro fino separa el rojo de las nubes. Es decorativa (`aria-hidden`): el enlace del logotipo ya dice "Estudio De Angelis, Agrimensura".
+- **Barra**: el logotipo del Estudio a la izquierda. A la derecha, el archivo, "Subir otro plano" y, tras un hilo, SURA (Public Sans 700, mayúsculas con 0.12em; es el `h1` y en el HTML dice "Sura" para que el lector de pantalla no lo deletree). En pantallas angostas, el logotipo y SURA van arriba y el archivo y el botón en una segunda fila.
+- **Pie**: "SURA · Hecho con ♥ por Chiara Madera", centrado, en `texto-2` sobre el papel, con un hilo arriba. El corazón es un SVG en el rojo de la estación (`aria-hidden`), con la palabra "amor" oculta para los lectores de pantalla.
 - **Íconos**: SVG propios, trazo de 1.75, puntas redondeadas.
 
 ## Do's and Don'ts
 
 - **Do:** mostrar los errores de la API con su `mensaje`, nunca con el código técnico.
 - **Do:** marcar la descripción como desactualizada cuando cambia un dato después de generarla.
-- **Don't:** usar el rojo de la estación para botones, enlaces o errores comunes.
+- **Don't:** usar el rojo de la estación para botones, enlaces o errores comunes (solo logotipo, sello REVISAR y el corazón del pie).
 - **Don't:** agregar sombras, tarjetas redondeadas ni degradés; la ficha es plana.
 - **Don't:** cargar fuentes o scripts de internet: la herramienta funciona sin conexión.
+
+## Accesibilidad (WCAG 2.2 AA)
+
+- Texto: todos los pares de color pasan 4.5:1 (el más justo, `estacion` sobre blanco en el sello REVISAR, da 5.6:1). Bordes de campos y foco: 3:1 o más.
+- El rojo de la estación sobre la barra (2.96:1) es parte del logotipo, que está exceptuado; no se usa para nada más sobre la tinta.
+- Los bordes `hilo` de las celdas son decorativos: las celdas se distinguen por el fondo blanco y los títulos.
+- Un solo `h1` (el nombre del programa), regiones con nombre propio, `role="status"` en "Leyendo el plano…" y al copiar, `role="alert"` en los errores.
+- Sin desplazamiento horizontal a 320 px de ancho (equivale a 400 % de zoom).
+- Revisado con axe-core en todos los estados de la pantalla (escritorio y celular): sin problemas.

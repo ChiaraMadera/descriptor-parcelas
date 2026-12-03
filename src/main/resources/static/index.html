@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Descriptor de parcelas · Estudio De Angelis</title>
-  <meta name="description" content="Descripción técnica de parcelas a partir del plano de AutoCAD.">
+  <title>SURA</title>
+  <meta name="description" content="Sura: descripción técnica de parcelas a partir del plano de AutoCAD.">
   <meta name="color-scheme" content="light">
   <link rel="preload" href="fuentes/public-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="estilos.css">
@@ -23,22 +23,27 @@
 
   <header class="barra">
     <a class="logotipo" href="./" aria-label="Estudio De Angelis, Agrimensura. Volver al inicio">
-      <svg class="estacion" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <path d="M14 54 30 6M14 54 50 20M14 54 60 44"/>
-        <circle cx="14" cy="54" r="5"/>
-      </svg>
+      <span class="marca" aria-hidden="true">
+        <img class="tierra" src="imagenes/tierra.webp" alt="" width="240" height="120">
+        <svg class="estacion" viewBox="0 0 64 64" focusable="false">
+          <path d="M14 54 30 6M14 54 50 20M14 54 60 44"/>
+          <circle cx="14" cy="54" r="5"/>
+        </svg>
+      </span>
       <span class="logotipo-texto">
         <span class="logotipo-estudio">Estudio</span>
         <span class="logotipo-nombre">De Angelis</span>
         <span class="logotipo-rubro">Agrimensura</span>
       </span>
     </a>
-    <p class="barra-producto">Descriptor de parcelas</p>
-    <p class="barra-archivo" id="archivo-actual" hidden></p>
-    <button type="button" class="boton boton-claro" id="subir-otro" hidden>
-      <svg class="icono" aria-hidden="true"><use href="#i-subir"/></svg>
-      Subir otro plano
-    </button>
+    <div class="barra-acciones">
+      <p class="barra-archivo" id="archivo-actual" hidden></p>
+      <button type="button" class="boton boton-claro" id="subir-otro" hidden>
+        <svg class="icono" aria-hidden="true"><use href="#i-subir"/></svg>
+        Subir otro plano
+      </button>
+    </div>
+    <h1 class="barra-producto">Sura</h1>
   </header>
 
   <main id="principal">
@@ -49,7 +54,7 @@
 
     <section class="carga" id="carga" aria-labelledby="carga-titulo">
       <div class="celda carga-celda" id="zona-carga">
-        <h1 class="cuadro-titulo" id="carga-titulo">Plano de mensura</h1>
+        <h2 class="cuadro-titulo" id="carga-titulo">Plano de mensura</h2>
         <p class="carga-explicacion">Subí el plano de AutoCAD, en DWG o en DXF. El sistema busca el polígono de la parcela y calcula medidas, rumbos, ángulos y superficie.</p>
         <label class="boton boton-principal carga-boton" for="archivo">
           <svg class="icono" aria-hidden="true"><use href="#i-subir"/></svg>
@@ -57,7 +62,7 @@
         </label>
         <input class="visualmente-oculto" type="file" id="archivo" name="archivo" accept=".dwg,.dxf">
         <p class="carga-ayuda">También podés arrastrarlo y soltarlo acá.</p>
-        <p class="carga-leyendo" id="leyendo" hidden>
+        <p class="carga-leyendo" id="leyendo" role="status" hidden>
           <progress class="girador" aria-label="Leyendo el plano"></progress>
           Leyendo el plano…
         </p>
@@ -138,7 +143,7 @@
             <ul id="avisos-lista"></ul>
           </div>
 
-          <div class="tabla-envoltura" tabindex="0" role="region" aria-labelledby="lados-titulo">
+          <div class="tabla-envoltura" tabindex="0" role="region" aria-label="Tabla de lados">
             <table class="tabla-lados">
               <thead>
                 <tr>
@@ -191,5 +196,13 @@
       </form>
     </div>
   </main>
+
+  <footer class="pie">
+    <p>
+      <span class="pie-producto">Sura</span> · Hecho con
+      <svg class="corazon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg><span class="visualmente-oculto">amor</span>
+      por Chiara Madera
+    </p>
+  </footer>
 </body>
 </html>
