@@ -37,7 +37,7 @@ const entradaArchivo = $('archivo');
 
 entradaArchivo.addEventListener('change', () => {
   const [archivo] = entradaArchivo.files;
-  if (archivo) analizar(archivo);
+  if (archivo) void analizar(archivo); // analizar() muestra sus propios errores
   entradaArchivo.value = '';
 });
 
@@ -56,7 +56,7 @@ zonaCarga.addEventListener('drop', (evento) => {
   evento.preventDefault();
   zonaCarga.removeAttribute('data-arrastrando');
   const [archivo] = evento.dataTransfer.files;
-  if (archivo) analizar(archivo);
+  if (archivo) void analizar(archivo); // analizar() muestra sus propios errores
 });
 
 $('subir-otro').addEventListener('click', () => {
