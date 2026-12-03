@@ -13,6 +13,7 @@
 - [Tecnologías](#tecnologías)
 - [Requisitos previos](#requisitos-previos)
 - [Instalación](#instalación)
+- [Instalación en la oficina](#instalación-en-la-oficina)
 - [Uso](#uso)
 - [Tests](#tests)
 - [Estructura del proyecto](#estructura-del-proyecto)
@@ -62,6 +63,28 @@ git clone https://github.com/<usuario>/descriptor-parcelas.git
 cd descriptor-parcelas
 ./mvnw clean install
 ```
+
+## Instalación en la oficina
+
+SURA se instala como cualquier programa de Windows ([ADR-0008](docs/adr/0008-instalador-con-jpackage.md)). No hace falta instalar Java.
+
+1. Descargar `SURA-<versión>.msi` de la página de [Releases](../../releases) del repositorio.
+2. Abrirlo. Como el instalador no tiene firma digital, la primera vez Windows muestra "Windows protegió su PC": hacer clic en *Más información → Ejecutar de todas formas*.
+3. Para leer planos DWG, instalar también el [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (gratuito). Sin él, SURA lee planos DXF.
+4. Abrir **SURA** desde el acceso directo del escritorio o del menú Inicio: se abre el navegador con el programa.
+
+Para actualizar, se instala el `.msi` nuevo encima del anterior. El programa queda abierto en segundo plano aunque se cierre la pestaña; un doble clic en el acceso directo vuelve a abrir la página. El registro está en `C:\Users\<usuario>\.descriptor-parcelas\sura.log`.
+
+### Publicar una versión nueva
+
+```bash
+git checkout main
+git pull
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+GitHub Actions arma el instalador en Windows y lo publica en Releases (workflow `Instalador`). Para probar el instalador sin publicar una versión: *Actions → Instalador → Run workflow*; el `.msi` queda como artefacto de esa ejecución.
 
 ## Uso
 
