@@ -963,6 +963,27 @@ input:user-invalid ~ .campo-error {
   white-space: nowrap;
 }
 
+.nota-lindero:empty {
+  display: none;
+}
+
+.nota-lindero {
+  margin-block-start: var(--e-1);
+  color: var(--aviso-texto);
+  white-space: normal;
+}
+
+.ayuda-lados {
+  margin-block-end: var(--e-3);
+}
+
+.icono-en-texto {
+  display: inline-block;
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  vertical-align: -0.2em;
+}
+
 .lindero .boton-mini {
   flex: none;
   inline-size: 2.5rem;

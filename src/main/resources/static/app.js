@@ -324,9 +324,16 @@ function dibujarLados() {
       copiar.type = 'button';
       copiar.className = 'boton boton-secundario boton-mini';
       copiar.setAttribute('aria-label', `Lindero del lado ${lado.nombre} igual al del lado ${parcela.lados[anterior].nombre}`);
-      copiar.title = 'Igual al anterior';
-      copiar.innerHTML = '<svg class="icono" aria-hidden="true"><use href="#i-repetir"/></svg>';
+      copiar.title = `Igual al lado ${parcela.lados[anterior].nombre}`;
+      copiar.innerHTML = '<svg class="icono" aria-hidden="true"><use href="#i-igual-anterior"/></svg>';
       copiar.addEventListener('click', () => {
+        const linderoAnterior = (estado.linderos[anterior] ?? '').trim();
+        if (!linderoAnterior) {
+          // Antes no pasaba nada a la vista: se copiaba un lindero vacío
+          aviso.textContent = `Primero completá el lindero del lado ${parcela.lados[anterior].nombre}.`;
+          return;
+        }
+        aviso.textContent = '';
         estado.linderos[indice] = estado.linderos[anterior];
         entrada.value = estado.linderos[indice];
         actualizarAvisos();
@@ -335,7 +342,13 @@ function dibujarLados() {
       });
       contenedor.append(copiar);
     }
-    lindero.append(contenedor);
+    const aviso = document.createElement('span');
+    aviso.className = 'nota-celda nota-lindero';
+    aviso.setAttribute('role', 'status');
+    entrada.addEventListener('input', () => {
+      aviso.textContent = '';
+    });
+    lindero.append(contenedor, aviso);
 
     fila.append(nombre, medida, rumbo, angulo, lindero);
     cuerpo.append(fila);
