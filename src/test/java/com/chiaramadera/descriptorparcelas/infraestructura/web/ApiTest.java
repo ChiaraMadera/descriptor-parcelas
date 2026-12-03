@@ -3,6 +3,7 @@ package com.chiaramadera.descriptorparcelas.infraestructura.web;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.startsWith;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -197,6 +198,16 @@ class ApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("DATOS_INVALIDOS"))
                 .andExpect(jsonPath("$.campos[0]").value(startsWith("parcelas")));
+    }
+
+    @Test
+    void unaRutaInexistenteSigueRespondiendo404() throws Exception {
+        mvc.perform(get("/no-existe")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unMetodoHttpIncorrectoSigueRespondiendo405() throws Exception {
+        mvc.perform(get("/api/planos/analizar")).andExpect(status().isMethodNotAllowed());
     }
 
     private static byte[] plano(String archivo) throws IOException {
