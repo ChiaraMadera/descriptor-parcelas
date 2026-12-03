@@ -65,6 +65,7 @@ $('subir-otro').addEventListener('click', () => {
   $('subir-otro').hidden = true;
   $('archivo-actual').hidden = true;
   ocultarError();
+  entradaArchivo.focus();
   entradaArchivo.click();
 });
 
@@ -95,6 +96,10 @@ function mostrarAnalisis(analisis, nombreArchivo) {
     return;
   }
   estado.analisis = analisis;
+  const designacion = $('designacion');
+  designacion.value = '';
+  delete designacion.dataset.editada;
+  limpiarErroresDeCampos();
   $('carga').hidden = true;
   $('ficha').hidden = false;
   $('subir-otro').hidden = false;
@@ -103,6 +108,7 @@ function mostrarAnalisis(analisis, nombreArchivo) {
   $('archivo-actual').title = nombreArchivo;
   dibujarCandidatos();
   elegirCandidato(0);
+  $('plano-titulo').focus({ preventScroll: true });
   $('plano-titulo').scrollIntoView({ block: 'nearest' });
 }
 
@@ -397,22 +403,44 @@ function actualizarAvisos() {
 
 const formulario = $('formulario');
 
-for (const campo of formulario.querySelectorAll('input[data-error]')) {
-  // aria-invalid y el mensaje se sincronizan con :user-invalid (guía "validate-input-after-interaction").
-  const sincronizar = () => {
-    const invalido = campo.matches(':user-invalid');
-    if (invalido) campo.setAttribute('aria-invalid', 'true');
-    else campo.removeAttribute('aria-invalid');
+function sincronizarError(campo, forzar = false) {
+  const invalido = forzar ? !campo.validity.valid : campo.matches(':user-invalid');
+  if (invalido) campo.setAttribute('aria-invalid', 'true');
+  else campo.removeAttribute('aria-invalid');
+  const descripcion = (campo.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .filter((id) => id && id !== campo.dataset.error);
+  if (invalido) descripcion.push(campo.dataset.error);
+  if (descripcion.length) campo.setAttribute('aria-describedby', descripcion.join(' '));
+  else campo.removeAttribute('aria-describedby');
+}
+
+function limpiarErroresDeCampos() {
+  for (const campo of formulario.querySelectorAll('input[data-error]')) {
+    campo.removeAttribute('aria-invalid');
     const descripcion = (campo.getAttribute('aria-describedby') ?? '')
       .split(' ')
       .filter((id) => id && id !== campo.dataset.error);
-    if (invalido) descripcion.push(campo.dataset.error);
     if (descripcion.length) campo.setAttribute('aria-describedby', descripcion.join(' '));
     else campo.removeAttribute('aria-describedby');
-  };
-  campo.addEventListener('blur', sincronizar);
+  }
+}
+
+function validarFormulario() {
+  if (formulario.checkValidity()) return true;
+  const primero = formulario.querySelector(':invalid');
+  for (const campo of formulario.querySelectorAll('input[data-error]')) {
+    sincronizarError(campo, true);
+  }
+  primero?.focus();
+  return false;
+}
+
+for (const campo of formulario.querySelectorAll('input[data-error]')) {
+  // aria-invalid y el mensaje se sincronizan con :user-invalid (guía "validate-input-after-interaction").
+  campo.addEventListener('blur', () => sincronizarError(campo, campo.getAttribute('aria-invalid') === 'true'));
   campo.addEventListener('input', () => {
-    if (campo.validity.valid) sincronizar();
+    if (campo.validity.valid) sincronizarError(campo, true);
   });
 }
 
@@ -427,12 +455,7 @@ formulario.addEventListener('input', (evento) => {
 formulario.addEventListener('submit', async (evento) => {
   evento.preventDefault();
   ocultarError();
-  if (!formulario.checkValidity()) {
-    const primero = formulario.querySelector(':invalid');
-    formulario.querySelectorAll('input[data-error]').forEach((campo) => campo.dispatchEvent(new Event('blur')));
-    primero?.focus();
-    return;
-  }
+  if (!validarFormulario()) return;
   const boton = $('generar');
   boton.disabled = true;
   boton.textContent = 'Generando…';
@@ -515,8 +538,9 @@ $('copiar').addEventListener('click', async (evento) => {
 
 $('descargar').addEventListener('click', async (evento) => {
   const boton = evento.currentTarget;
+  if (boton.getAttribute('aria-disabled') === 'true') return;
   ocultarError();
-  if (!formulario.reportValidity()) return;
+  if (!validarFormulario()) return;
   boton.setAttribute('aria-disabled', 'true');
   try {
     const { parcela, opciones } = solicitud();

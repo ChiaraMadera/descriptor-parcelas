@@ -72,7 +72,7 @@
     <div class="ficha" id="ficha" hidden>
       <div class="columna-plano">
         <section class="celda" aria-labelledby="plano-titulo">
-          <h2 class="cuadro-titulo" id="plano-titulo">Parcela detectada</h2>
+          <h2 class="cuadro-titulo" id="plano-titulo" tabindex="-1">Parcela detectada</h2>
           <fieldset class="candidatos" id="candidatos" hidden>
             <legend class="rotulo">Polígonos encontrados en el plano</legend>
             <div class="candidatos-lista" id="candidatos-lista"></div>
@@ -108,12 +108,12 @@
             <div class="campo">
               <label class="rotulo" for="departamento">Departamento <abbr title="obligatorio">*</abbr></label>
               <input id="departamento" name="departamento" required autocomplete="off" spellcheck="false" data-error="departamento-error">
-              <p class="campo-error" id="departamento-error">Falta el departamento.</p>
+              <p class="campo-error" id="departamento-error">Error: Falta el departamento.</p>
             </div>
             <div class="campo">
               <label class="rotulo" for="pedania">Pedanía <abbr title="obligatorio">*</abbr></label>
               <input id="pedania" name="pedania" required autocomplete="off" spellcheck="false" data-error="pedania-error">
-              <p class="campo-error" id="pedania-error">Falta la pedanía.</p>
+              <p class="campo-error" id="pedania-error">Error: Falta la pedanía.</p>
             </div>
             <div class="campo">
               <label class="rotulo" for="lugar">Lugar <span class="opcional">(opcional)</span></label>
@@ -123,7 +123,7 @@
               <label class="rotulo" for="designacion">Designación <abbr title="obligatorio">*</abbr></label>
               <input id="designacion" name="designacion" required autocomplete="off" spellcheck="false" aria-describedby="designacion-ayuda" data-error="designacion-error">
               <p class="campo-ayuda" id="designacion-ayuda">Como va en el texto: LOTE 9999-0001.</p>
-              <p class="campo-error" id="designacion-error">Falta la designación.</p>
+              <p class="campo-error" id="designacion-error">Error: Falta la designación.</p>
             </div>
           </div>
           <p class="campo-ayuda">Departamento, pedanía y lugar se escriben en mayúsculas, como en las descripciones del Estudio.</p>
@@ -148,7 +148,7 @@
             copiás en un lado el mismo lindero del lado de arriba.
           </p>
 
-          <div class="tabla-envoltura" role="region" aria-label="Tabla de lados">
+          <div class="tabla-envoltura" role="region" aria-label="Tabla de lados" tabindex="0">
             <table class="tabla-lados">
               <thead>
                 <tr>
@@ -178,7 +178,7 @@
         <section class="celda resultado" id="resultado" aria-labelledby="resultado-titulo" hidden>
           <div class="cuadro-cabecera">
             <h2 class="cuadro-titulo" id="resultado-titulo">Descripción</h2>
-            <p class="desactualizado" id="desactualizado" hidden>
+            <p class="desactualizado" id="desactualizado" role="status" hidden>
               <svg class="icono" aria-hidden="true"><use href="#i-aviso"/></svg>
               Cambiaste datos: volvé a generar.
             </p>
