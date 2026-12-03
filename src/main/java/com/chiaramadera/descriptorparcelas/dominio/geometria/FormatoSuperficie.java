@@ -28,8 +28,8 @@ public final class FormatoSuperficie {
         BigDecimal[] hectareasYResto = redondeada.divideAndRemainder(METROS_POR_HECTAREA);
         return String.format(
                 Locale.ROOT,
-                "%dHas %sm2",
-                hectareasYResto[0].intValueExact(),
+                "%sHas %sm2",
+                hectareasYResto[0].toBigIntegerExact(),
                 hectareasYResto[1].setScale(DECIMALES, RoundingMode.UNNECESSARY).toPlainString());
     }
 

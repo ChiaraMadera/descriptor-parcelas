@@ -14,5 +14,9 @@ public record Vertice(String nombre, double x, double y) {
             throw new IllegalArgumentException("El vértice necesita un nombre");
         }
         nombre = nombre.strip();
+        if (!Double.isFinite(x) || !Double.isFinite(y)) {
+            throw new IllegalArgumentException(
+                    "Las coordenadas del vértice \"%s\" no son válidas: (%s, %s)".formatted(nombre, x, y));
+        }
     }
 }
