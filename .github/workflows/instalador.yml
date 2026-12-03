@@ -1,14 +1,15 @@
 name: Instalador
 
-# Arma el .msi de SURA en Windows. Con una etiqueta de versión (git tag v0.1.0 && git push --tags) además lo
-# publica en Releases; a mano (Actions → Instalador → Run workflow) lo deja como artefacto para probarlo.
+# Arma el .zip de SURA para Windows (ADR-0009): el programa, el Java oficial de Eclipse Temurin y el script que crea
+# los accesos directos. Con una etiqueta de versión (git tag v0.1.0 && git push origin v0.1.0) además lo publica en
+# Releases; a mano (Actions → Instalador → Run workflow) lo deja como artefacto para probarlo.
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: Versión del instalador de prueba (números, por ejemplo 0.1.0)
+        description: Versión de prueba (números, por ejemplo 0.1.0)
         required: true
         default: '0.0.1'
 
@@ -17,10 +18,10 @@ permissions:
 
 jobs:
   instalador:
-    name: Instalador para Windows
-    runs-on: windows-latest
+    name: Paquete para Windows
+    runs-on: ubuntu-latest
     permissions:
-      contents: write # para publicar el .msi en Releases
+      contents: write # para publicar el .zip en Releases
 
     steps:
       - name: Descargar el código
@@ -35,46 +36,58 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Instalar WiX 3 (jpackage lo usa para armar el .msi)
-        shell: pwsh
-        run: |
-          $wix = Get-ChildItem 'C:\Program Files (x86)\WiX Toolset v3*\bin' -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $wix) {
-            choco install wixtoolset --version 3.14.1 -y --no-progress
-            $wix = Get-ChildItem 'C:\Program Files (x86)\WiX Toolset v3*\bin' | Select-Object -First 1
-          }
-          Add-Content $env:GITHUB_PATH $wix.FullName
-
       - name: Elegir la versión
         id: version
-        shell: pwsh
         env:
           ETIQUETA: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           MANUAL: ${{ inputs.version }}
         run: |
-          $version = if ($env:ETIQUETA) { $env:ETIQUETA.TrimStart('v') } else { $env:MANUAL }
-          if ($version -notmatch '^\d{1,3}\.\d{1,3}\.\d{1,5}$') { throw "Versión inválida: $version (tiene que ser como 0.1.0)" }
-          "valor=$version" >> $env:GITHUB_OUTPUT
+          if [ -n "$ETIQUETA" ]; then version="${ETIQUETA#v}"; else version="$MANUAL"; fi
+          if ! [[ "$version" =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,5}$ ]]; then
+            echo "Versión inválida: $version (tiene que ser como 0.1.0)"; exit 1
+          fi
+          echo "valor=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Armar el instalador
-        shell: pwsh
+      - name: Compilar el programa
+        # Los tests, el formato y la cobertura ya los controla el CI en cada PR
+        run: |
+          chmod +x mvnw
+          ./mvnw -B package -DskipTests -Dspotless.check.skip=true -Djacoco.skip=true
+
+      - name: Descargar el Java de Windows (Eclipse Temurin 21) y verificar su checksum
+        run: |
+          curl -fsSL "https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jre&os=windows&vendor=eclipse" -o temurin.json
+          enlace=$(jq -r '.[0].binary.package.link' temurin.json)
+          checksum=$(jq -r '.[0].binary.package.checksum' temurin.json)
+          echo "Temurin: $(jq -r '.[0].release_name' temurin.json)"
+          curl -fsSL "$enlace" -o temurin.zip
+          echo "$checksum  temurin.zip" | sha256sum --check
+
+      - name: Armar el paquete
         env:
           VERSION: ${{ steps.version.outputs.valor }}
-        run: ./instalador/crear-instalador.ps1 -Version $env:VERSION
+        run: |
+          paquete="SURA-$VERSION"
+          mkdir -p "dist/$paquete"
+          unzip -q temurin.zip -d dist/temurin
+          mv dist/temurin/*/ "dist/$paquete/java"
+          cp target/descriptor-parcelas-*.jar "dist/$paquete/sura.jar"
+          rm -f "dist/$paquete"/*.original
+          cp instalador/sura.ico instalador/inicio.png instalador/instalar-sura.ps1 \
+             "instalador/Instalar SURA.cmd" "instalador/Desinstalar SURA.cmd" instalador/LEEME.txt "dist/$paquete/"
+          (cd dist && zip -qr "$paquete.zip" "$paquete")
+          ls -la dist
 
-      - name: Guardar el instalador como artefacto
+      - name: Guardar el paquete como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: SURA-${{ steps.version.outputs.valor }}
-          path: target/instalador/*.msi
+          path: dist/SURA-*.zip
 
       - name: Publicar en Releases
         if: github.ref_type == 'tag'
-        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           ETIQUETA: ${{ github.ref_name }}
-        run: |
-          $msi = (Get-Item target/instalador/*.msi).FullName
-          gh release create $env:ETIQUETA $msi --title "SURA $env:ETIQUETA" --generate-notes
+        run: gh release create "$ETIQUETA" dist/SURA-*.zip --title "SURA $ETIQUETA" --generate-notes
