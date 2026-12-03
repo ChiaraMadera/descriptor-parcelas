@@ -427,7 +427,7 @@ public final class DetectorDeParcelas {
         return elegido == null ? null : elegido.contenido();
     }
 
-    /** Dígitos, un guion y dígitos: "264-2408", "363650-415604". */
+    /** Dígitos, un guion y dígitos: "9999-0001", "100000-200000". */
     private static boolean esDesignacion(String texto) {
         int guion = texto.indexOf('-');
         return guion > 0

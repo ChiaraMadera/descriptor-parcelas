@@ -1,6 +1,6 @@
 # Descriptor de Parcelas
 
-Aplicación web que genera automáticamente la descripción técnica de una parcela a partir de su plano en formato DXF.
+Aplicación web que genera automáticamente la descripción técnica de una parcela a partir de su plano de AutoCAD (DWG o DXF).
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)
@@ -30,7 +30,7 @@ Descriptor de Parcelas lee el plano exportado de AutoCAD, detecta el polígono d
 
 ## Características
 
-- Carga de planos en formato DXF.
+- Carga de planos de AutoCAD en formato DWG o DXF.
 - Detección automática del contorno de la parcela y de los nombres de sus vértices.
 - Cálculo de medidas, ángulos interiores, rumbos y superficie.
 - Revisión y edición de encabezado y linderos.
@@ -53,6 +53,7 @@ La justificación de cada elección está en [docs/05-stack-tecnologico.md](docs
 
 - Java 21 o superior
 - Git
+- Para subir planos DWG: [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (gratuito). Sin él, se pueden subir planos DXF.
 
 ## Instalación
 
@@ -71,15 +72,30 @@ cd descriptor-parcelas
    ```
 
 2. Abrir [http://localhost:8080](http://localhost:8080) en el navegador.
-3. Subir el plano en formato DXF. Desde AutoCAD: *Guardar como → AutoCAD DXF*.
+3. Subir el plano en DWG o en DXF.
 4. Revisar los datos detectados y completar el encabezado y los linderos.
 5. Generar la descripción y copiarla o descargarla en Word.
+
+### Planos DWG
+
+Los DWG se convierten a DXF con el ODA File Converter ([ADR-0007](docs/adr/0007-dwg-con-oda-file-converter.md)). El sistema lo busca solo:
+
+- **Windows:** la versión más nueva en `C:\Program Files\ODA\ODAFileConverter <versión>\`.
+- **Linux:** `/usr/bin/ODAFileConverter`.
+
+Si está en otro lugar, o en Linux sin pantalla, se configura al iniciar (o con `descriptor.oda.ejecutable` y `descriptor.oda.prefijo` en `application.properties`):
+
+```bash
+DESCRIPTOR_ODA_EJECUTABLE=/ruta/al/ODAFileConverter DESCRIPTOR_ODA_PREFIJO="xvfb-run -a" ./mvnw spring-boot:run
+```
 
 ## Tests
 
 ```bash
 ./mvnw test
 ```
+
+El test con el ODA File Converter real corre solo si está instalado. En Linux sin pantalla: `ODA_PREFIJO="xvfb-run -a" ./mvnw test`.
 
 ## Estructura del proyecto
 
@@ -91,7 +107,7 @@ descriptor-parcelas/
 │   │   ├── java/           Código fuente (arquitectura hexagonal)
 │   │   │   ├── dominio/          Modelo y reglas de negocio, sin frameworks
 │   │   │   ├── aplicacion/       Casos de uso y puertos
-│   │   │   └── infraestructura/  Adaptadores: web, DXF, Word
+│   │   │   └── infraestructura/  Adaptadores: web, DXF, DWG, Word
 │   │   └── resources/      Configuración y frontend
 │   └── test/               Tests y planos de ejemplo
 ├── pom.xml
@@ -104,9 +120,9 @@ La documentación completa está en la carpeta [`docs/`](docs/README.md): visió
 
 ## Roadmap
 
-- [ ] **Demo:** lectura de DXF, generación de la descripción y exportación a Word
-- [ ] **v1:** validaciones automáticas, planos con varios lotes e instalador para Windows
-- [ ] **v2:** lectura de planos en PDF y verificación de descripciones existentes
+- [x] **Demo:** lectura de DXF, generación de la descripción y exportación a Word
+- [ ] **v1:** planos DWG, validaciones automáticas, planos con varios lotes e instalador para Windows
+- [ ] **v2:** verificación de descripciones existentes
 
 Detalle en [docs/09-roadmap.md](docs/09-roadmap.md).
 

@@ -58,7 +58,7 @@ public final class ExportadorDocx implements ExportadorDeDescripcion {
 
     /**
      * {@code DESCRIPCION_} más la designación, con los caracteres que no son letras, números, guiones ni puntos
-     * cambiados por {@code _}: {@code LOTE 264/2408} → {@code DESCRIPCION_LOTE_264_2408.docx}.
+     * cambiados por {@code _}: {@code LOTE 9999/0001} → {@code DESCRIPCION_LOTE_9999_0001.docx}.
      */
     @Override
     public String nombreDeArchivo(String designacion) {

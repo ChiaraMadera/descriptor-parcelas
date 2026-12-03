@@ -47,7 +47,7 @@ public final class ExportadorDocx implements ExportadorDeDescripcion { … }
 | 1 | Una descripción | el `byte[]` se abre con POI sin error y tiene 2 párrafos: título y texto |
 | 2 | El texto exportado | es idéntico al de entrada, incluidos `º`, `’`, `”` y tildes |
 | 3 | 3 lotes | 3 títulos en el orden recibido |
-| 4 | Designación `LOTE 264/2408` | nombre de archivo `DESCRIPCION_LOTE_264_2408.docx` |
+| 4 | Designación `LOTE 9999/0001` | nombre de archivo `DESCRIPCION_LOTE_9999_0001.docx` |
 
 ## Fuera de alcance
 

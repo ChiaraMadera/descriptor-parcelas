@@ -16,7 +16,7 @@ class TextoDxfTest {
                 "Camino público                         -> Camino público",
                 "{\\fArial|b0|i0|c0|p34;Parcela 101}      -> Parcela 101",
                 "\\H2.5;Sup. 42Has 5475m²                -> Sup. 42Has 5475m²",
-                "{\\C1;Lote}\\~264-2408                  -> Lote 264-2408",
+                "{\\C1;Lote}\\~9999-0001                  -> Lote 9999-0001",
                 "\\LSubrayado\\l                          -> Subrayado",
                 "Llaves \\{ y \\} y barra \\\\            -> Llaves { y } y barra \\",
                 "Ruta Provincial N\\U+00BA 6              -> Ruta Provincial Nº 6",

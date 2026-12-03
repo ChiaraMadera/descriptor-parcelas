@@ -50,7 +50,8 @@ Prueba manual con checklist (documentada en el README del proyecto):
 - [ ] Completo los linderos, genero, y el texto coincide con el de referencia (salvo diferencias de redacción documentadas)
 - [ ] "Copiar" copia el texto al portapapeles
 - [ ] "Descargar Word" baja un `.docx` que abre en Word y LibreOffice
-- [ ] Subo un `.dwg` y veo el mensaje de cómo exportarlo a DXF
+- [ ] Subo un `.dwg` y veo la parcela, igual que con el `.dxf` (con el ODA File Converter instalado)
+- [ ] Sin el conversor instalado, subo un `.dwg` y veo el mensaje que explica qué instalar
 - [ ] Cambio el vértice de inicio a C y la descripción arranca en C
 
 ## Fuera de alcance

@@ -1,6 +1,7 @@
 package com.chiaramadera.descriptorparcelas.infraestructura.web;
 
 import com.chiaramadera.descriptorparcelas.aplicacion.FormatoNoSoportadoException;
+import com.chiaramadera.descriptorparcelas.aplicacion.puertos.LectorNoDisponibleException;
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.PlanoInvalidoException;
 import com.chiaramadera.descriptorparcelas.infraestructura.web.dto.ErrorDto;
 import java.util.List;
@@ -25,6 +26,7 @@ public class ManejadorDeErrores {
     static final String ARCHIVO_INVALIDO = "ARCHIVO_INVALIDO";
     static final String ARCHIVO_MUY_GRANDE = "ARCHIVO_MUY_GRANDE";
     static final String DATOS_INVALIDOS = "DATOS_INVALIDOS";
+    static final String LECTOR_NO_DISPONIBLE = "LECTOR_NO_DISPONIBLE";
 
     private static final String FALTA_EL_ARCHIVO = "Falta el archivo del plano.";
 
@@ -36,6 +38,12 @@ public class ManejadorDeErrores {
     @ExceptionHandler(PlanoInvalidoException.class)
     ResponseEntity<ErrorDto> planoInvalido(PlanoInvalidoException e) {
         return error(HttpStatus.BAD_REQUEST, ARCHIVO_INVALIDO, e.getMessage(), List.of());
+    }
+
+    /** Falta en esta PC el programa que lee el formato (el conversor de DWG): no es culpa del archivo. */
+    @ExceptionHandler(LectorNoDisponibleException.class)
+    ResponseEntity<ErrorDto> lectorNoDisponible(LectorNoDisponibleException e) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE, LECTOR_NO_DISPONIBLE, e.getMessage(), List.of());
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

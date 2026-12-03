@@ -123,8 +123,29 @@ Archivos en `src/test/resources/planos/`.
 | 5b | `plano-3-lotes.dxf` | los 3 lotes de la subdivisión primero, cada uno a menos del 0,1 % de su superficie escrita |
 | 6 | Un dibujo sin polígonos con nombres | sin candidatos y el aviso "No se encontró ningún polígono cerrado con nombres de vértice en sus esquinas." |
 | 7 | Un archivo que no es DXF | `IllegalArgumentException` "El archivo no es un DXF válido" |
-| 8 | `soporta("plano.DXF")` | `true` (sin importar mayúsculas); `soporta("plano.dwg")` → `false` |
+| 8 | `soporta("plano.DXF")` | `true` (sin importar mayúsculas); `soporta("plano.dwg")` → `false` (el DWG lo lee su propio lector, ver abajo) |
+
+## Planos DWG
+
+`infraestructura/dwg/LectorDePlanoDwg` acepta `.dwg` ([ADR-0007](../adr/0007-dwg-con-oda-file-converter.md)):
+
+1. Comprueba que el archivo empiece como un DWG (`AC10…`) y que no pase de 20 MB.
+2. Lo guarda en una carpeta temporal y lo convierte con el ODA File Converter (`ConversorOda`): `ODAFileConverter <entrada> <salida> ACAD2018 DXF 0 1`.
+3. Lee el DXF generado con `LectorDePlanoDxf` (límite de 120 MB: el DXF ocupa 4 a 5 veces lo que el DWG).
+4. Borra la carpeta temporal, aunque algo falle.
+
+`UbicacionOda` busca el conversor: la ruta de `descriptor.oda.ejecutable` o, si está vacía, la versión más nueva en `C:\Program Files\ODA\ODAFileConverter <versión>` (Windows) o en `/usr/bin` (Linux).
+
+| # | Caso | Resultado |
+|---|------|-----------|
+| D1 | DWG con el conversor de mentira | el mismo `Dibujo` que el DXF que dejó el conversor |
+| D2 | Archivo que no empieza con `AC10` | `PlanoInvalidoException` "El archivo no es un DWG válido.", sin llamar al conversor |
+| D3 | El conversor termina sin dejar el DXF (o lo deja vacío) | `PlanoInvalidoException` que sugiere guardar como DXF |
+| D4 | La conversión pasa el tiempo máximo | se corta el proceso y `PlanoInvalidoException` |
+| D5 | Conversor no instalado | `LectorNoDisponibleException` que explica qué instalar |
+| D6 | Al terminar, bien o mal | no queda la carpeta temporal |
+| D7 | `plano-6-lados.dwg` con el conversor real | 1 parcela de 6 vértices y 425475.55 m² (solo donde está instalado) |
 
 ## Fuera de alcance
 
-Arcos (lados curvos) y DWG directo. Los lotes de una subdivisión se detectan como candidatos separados; relacionarlos entre sí (linderos entre lotes) queda para v1.
+Arcos (lados curvos). Los lotes de una subdivisión se detectan como candidatos separados; relacionarlos entre sí (linderos entre lotes) queda para v1.
