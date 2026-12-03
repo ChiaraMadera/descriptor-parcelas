@@ -1,5 +1,7 @@
 package com.chiaramadera.descriptorparcelas.infraestructura.escritorio;
 
+import java.awt.HeadlessException;
+import java.awt.SplashScreen;
 import java.net.URI;
 import java.util.Objects;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -7,8 +9,8 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.core.env.Environment;
 
 /**
- * Cuando el programa terminó de arrancar, abre el navegador en su página. Solo se registra en el modo escritorio
- * ({@code sura.abrir-navegador=true}); al desarrollar o en los tests no abre nada.
+ * Cuando el programa terminó de arrancar, cierra la ventana "Abriendo…" y abre el navegador en su página. Solo se
+ * registra en el modo escritorio ({@code sura.abrir-navegador=true}); al desarrollar o en los tests no abre nada.
  */
 public final class AperturaDelNavegador implements ApplicationListener<ApplicationReadyEvent> {
 
@@ -22,7 +24,20 @@ public final class AperturaDelNavegador implements ApplicationListener<Applicati
 
     @Override
     public void onApplicationEvent(ApplicationReadyEvent evento) {
+        cerrarVentanaDeInicio();
         abrir();
+    }
+
+    /** La ventana que muestra Java con {@code -splash} mientras arranca. Si no hay una, no hace nada. */
+    static void cerrarVentanaDeInicio() {
+        try {
+            SplashScreen ventana = SplashScreen.getSplashScreen();
+            if (ventana != null) {
+                ventana.close();
+            }
+        } catch (HeadlessException | UnsupportedOperationException | IllegalStateException e) {
+            // Sin pantalla o ya cerrada: no hay nada que cerrar
+        }
     }
 
     /** Abre la página en el puerto en el que quedó atendiendo el servidor. */

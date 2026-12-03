@@ -10,8 +10,11 @@ public class DescriptorParcelasApplication {
 
     public static void main(String[] args) {
         ProgramaDeEscritorio escritorio = ProgramaDeEscritorio.delSistema();
+        SpringApplication aplicacion = new SpringApplication(DescriptorParcelasApplication.class);
+        // El programa instalado muestra la ventana "Abriendo…" de Java (-splash); cerrarla necesita AWT con pantalla
+        aplicacion.setHeadless(!escritorio.activo());
         try {
-            SpringApplication.run(DescriptorParcelasApplication.class, args);
+            aplicacion.run(args);
         } catch (RuntimeException e) {
             // Doble clic con SURA ya abierto: en vez de un segundo servidor, otra pestaña del que ya está
             if (escritorio.activo() && ProgramaDeEscritorio.puertoOcupado(e)) {

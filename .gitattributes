@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Windows PowerShell 5.1 necesita CRLF; los .ps1 van con BOM para que lea bien las tildes
+*.ps1 text eol=crlf
+instalador/LEEME.txt text eol=crlf

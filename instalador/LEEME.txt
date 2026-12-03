@@ -1,0 +1,21 @@
+SURA - Descriptor de parcelas
+Estudio De Angelis - Agrimensura
+
+INSTALAR O ACTUALIZAR
+1. Clic derecho en este .zip > Extraer todo.
+2. En la carpeta extraída, doble clic en "Instalar SURA.cmd".
+3. Abrir SURA desde el acceso directo del escritorio o del menú Inicio.
+   Aparece una ventana "Abriendo..." y después se abre el navegador.
+
+Para actualizar, se hace lo mismo con el .zip de la versión nueva.
+
+PLANOS DWG
+Para leer planos DWG hay que instalar también el ODA File Converter (gratuito):
+https://www.opendesign.com/guestfiles/oda_file_converter
+Sin él, SURA lee planos DXF.
+
+QUITAR SURA
+Doble clic en "Desinstalar SURA.cmd".
+
+SI ALGO FALLA
+El registro está en C:\Users\<usuario>\.descriptor-parcelas\sura.log

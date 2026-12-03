@@ -1,6 +1,6 @@
 # ADR-0008 — Instalador para Windows con jpackage
 
-**Estado:** Aceptado · **Fecha:** 2026-12-03 · **Detalla:** [ADR-0004](0004-aplicacion-local.md)
+**Estado:** Reemplazado en parte por [ADR-0009](0009-paquete-zip-con-java-firmado.md) (el `.msi` lo bloqueaba Defender) · **Fecha:** 2026-12-03 · **Detalla:** [ADR-0004](0004-aplicacion-local.md)
 
 ## Contexto
 
