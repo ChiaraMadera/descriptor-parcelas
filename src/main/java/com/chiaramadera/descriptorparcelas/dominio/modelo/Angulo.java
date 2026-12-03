@@ -19,9 +19,13 @@ public record Angulo(int totalSegundos) implements Comparable<Angulo> {
     /**
      * Grados, minutos y segundos separados por símbolos (° º ' ’ ′ " ” ″) o por espacios. La marca final de segundos
      * es opcional, porque hay descripciones reales que la omiten o usan una comilla simple.
+     *
+     * <p>Los espacios usan cuantificadores posesivos ({@code *+}, {@code ++}): cada espacio se lee de una sola forma y
+     * la expresión no retrocede, así el tiempo crece en forma lineal con el largo del texto (SonarCloud S5852).
      */
-    private static final Pattern FORMATO = Pattern.compile(
-            "^\\s*(\\d{1,3})\\s*(?:[°º]|\\s)\\s*(\\d{1,2})\\s*(?:['’′]|\\s)\\s*(\\d{1,2})\\s*(?:[\"”″]|''|’’|['’])?\\s*$");
+    private static final Pattern FORMATO = Pattern.compile("^\\s*+(\\d{1,3})(?:\\s*+[°º]\\s*+|\\s++)"
+            + "(\\d{1,2})(?:\\s*+['’′]\\s*+|\\s++)"
+            + "(\\d{1,2})\\s*+(?:[\"”″]|''|’’|['’])?\\s*+$");
 
     public static Angulo deGrados(double grados) {
         return new Angulo((int) Math.round(grados * SEGUNDOS_POR_GRADO));

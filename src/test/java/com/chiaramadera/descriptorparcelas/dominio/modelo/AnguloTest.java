@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -106,5 +107,17 @@ class AnguloTest {
     @Test
     void rechazaNull() {
         assertThatThrownBy(() -> Angulo.parse(null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @Timeout(value = 2, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    @DisplayName("S5852: un texto con muchos espacios se resuelve enseguida, sin retroceder")
+    void muchosEspaciosNoTrabanLaLectura() {
+        String espacios = " ".repeat(50_000);
+        String valido = espacios + "90" + espacios + "02" + espacios + "20" + espacios;
+        String invalido = "90" + espacios + "02" + espacios + "x";
+
+        assertThat(Angulo.parse(valido)).hasToString("90º02’20”");
+        assertThatThrownBy(() -> Angulo.parse(invalido)).isInstanceOf(IllegalArgumentException.class);
     }
 }

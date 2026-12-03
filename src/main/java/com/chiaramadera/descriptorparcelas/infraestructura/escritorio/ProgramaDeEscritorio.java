@@ -45,15 +45,14 @@ public final class ProgramaDeEscritorio {
     /**
      * Si el arranque falló porque el puerto ya está en uso. En el modo escritorio eso quiere decir que SURA ya está
      * abierto (por ejemplo, se hizo doble clic dos veces): en vez de un error, se abre otra pestaña.
+     *
+     * <p>Spring Boot avisa con un {@code PortInUseException} que lleva como causa el {@link BindException} del
+     * sistema; se busca ese, que es de Java y no depende de la versión de Spring.
      */
     public static boolean puertoOcupado(Throwable error) {
         for (Throwable causa = error; causa != null; causa = causa.getCause()) {
-            if (causa instanceof BindException
-                    || causa.getClass().getSimpleName().equals("PortInUseException")) {
+            if (causa instanceof BindException) {
                 return true;
-            }
-            if (causa.getCause() == causa) {
-                break;
             }
         }
         return false;
