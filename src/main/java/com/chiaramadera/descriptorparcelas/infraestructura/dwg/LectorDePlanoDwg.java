@@ -12,15 +12,21 @@ import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
  * Lee planos DWG: guarda el archivo en una carpeta temporal, lo convierte a DXF y lo lee con {@link LectorDePlanoDxf}.
  * La carpeta temporal se borra siempre, aunque la lectura falle: los planos son de clientes (RNF-16).
+ *
+ * <p>Las carpetas temporales no van a la carpeta temporal del sistema, que en Linux pueden leer todos los usuarios:
+ * van a una carpeta del usuario ({@code ~/.descriptor-parcelas/temporal}) a la que, donde se puede, solo él accede.
  */
 public final class LectorDePlanoDwg implements LectorDePlano {
 
@@ -38,22 +44,34 @@ public final class LectorDePlanoDwg implements LectorDePlano {
 
     private static final System.Logger LOG = System.getLogger(LectorDePlanoDwg.class.getName());
 
+    private static final String PREFIJO = "dwg-";
+    private static final Set<PosixFilePermission> SOLO_EL_USUARIO = PosixFilePermissions.fromString("rwx------");
+
     private final ConversorDwg conversor;
     private final LectorDePlanoDxf lectorDxf;
     private final int tamanoMaximoBytes;
+    private final Path carpetaDeTrabajo;
 
     public LectorDePlanoDwg(ConversorDwg conversor) {
-        this(conversor, new LectorDePlanoDxf(TAMANO_MAXIMO_DXF), TAMANO_MAXIMO_POR_DEFECTO);
+        this(
+                conversor,
+                new LectorDePlanoDxf(TAMANO_MAXIMO_DXF),
+                TAMANO_MAXIMO_POR_DEFECTO,
+                Path.of(System.getProperty("user.home"), ".descriptor-parcelas", "temporal"));
     }
 
-    /** @throws IllegalArgumentException si el tamaño máximo no es positivo */
-    LectorDePlanoDwg(ConversorDwg conversor, LectorDePlanoDxf lectorDxf, int tamanoMaximoBytes) {
+    /**
+     * @param carpetaDeTrabajo dónde crear las carpetas temporales; se crea si no existe
+     * @throws IllegalArgumentException si el tamaño máximo no es positivo
+     */
+    LectorDePlanoDwg(ConversorDwg conversor, LectorDePlanoDxf lectorDxf, int tamanoMaximoBytes, Path carpetaDeTrabajo) {
         if (tamanoMaximoBytes <= 0) {
             throw new IllegalArgumentException("El tamaño máximo tiene que ser positivo: " + tamanoMaximoBytes);
         }
         this.conversor = Objects.requireNonNull(conversor);
         this.lectorDxf = Objects.requireNonNull(lectorDxf);
         this.tamanoMaximoBytes = tamanoMaximoBytes;
+        this.carpetaDeTrabajo = Objects.requireNonNull(carpetaDeTrabajo);
     }
 
     @Override
@@ -80,12 +98,23 @@ public final class LectorDePlanoDwg implements LectorDePlano {
         }
     }
 
-    private static Path crearCarpetaTemporal() {
+    /** Una carpeta nueva dentro de la carpeta de trabajo; en Linux y Mac, solo con permisos para el usuario. */
+    private Path crearCarpetaTemporal() {
         try {
-            return Files.createTempDirectory("descriptor-dwg-");
+            if (admitePermisosPosix()) {
+                Files.createDirectories(carpetaDeTrabajo, PosixFilePermissions.asFileAttribute(SOLO_EL_USUARIO));
+                return Files.createTempDirectory(
+                        carpetaDeTrabajo, PREFIJO, PosixFilePermissions.asFileAttribute(SOLO_EL_USUARIO));
+            }
+            Files.createDirectories(carpetaDeTrabajo);
+            return Files.createTempDirectory(carpetaDeTrabajo, PREFIJO);
         } catch (IOException e) {
             throw new UncheckedIOException("No se pudo crear la carpeta temporal para convertir el DWG", e);
         }
+    }
+
+    private boolean admitePermisosPosix() {
+        return carpetaDeTrabajo.getFileSystem().supportedFileAttributeViews().contains("posix");
     }
 
     /** Copia el archivo hasta el límite, después de comprobar que empieza como un DWG. */

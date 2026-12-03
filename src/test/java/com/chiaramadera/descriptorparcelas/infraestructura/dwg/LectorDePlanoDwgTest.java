@@ -2,6 +2,7 @@ package com.chiaramadera.descriptorparcelas.infraestructura.dwg;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.LectorNoDisponibleException;
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.PlanoInvalidoException;
@@ -14,12 +15,15 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -32,6 +36,25 @@ class LectorDePlanoDwgTest {
     private static final byte[] DWG = "AC1027 contenido del dibujo".getBytes(StandardCharsets.US_ASCII);
 
     private final List<Path> recibidos = new ArrayList<>();
+
+    @TempDir
+    Path base;
+
+    private Path carpetaDeTrabajo;
+
+    @BeforeEach
+    void elegirCarpetaDeTrabajo() {
+        // Una subcarpeta que todavía no existe: el lector la tiene que crear
+        carpetaDeTrabajo = base.resolve("descriptor").resolve("temporal");
+    }
+
+    private LectorDePlanoDwg lector(ConversorDwg conversor) {
+        return lector(conversor, LectorDePlanoDwg.TAMANO_MAXIMO_POR_DEFECTO);
+    }
+
+    private LectorDePlanoDwg lector(ConversorDwg conversor, int tamanoMaximo) {
+        return new LectorDePlanoDwg(conversor, new LectorDePlanoDxf(), tamanoMaximo, carpetaDeTrabajo);
+    }
 
     /** Conversor que anota lo que recibe y deja en la salida el DXF de prueba. */
     private final ConversorDwg conversorQueDejaElFixture = (dwg, carpetaSalida) -> {
@@ -57,15 +80,14 @@ class LectorDePlanoDwgTest {
     @DisplayName("reconoce los archivos DWG por su extensión, sin importar mayúsculas")
     @CsvSource({"plano.dwg, true", "PLANO.DWG, true", "plano.dxf, false", "plano.dwg.pdf, false", "dwg, false"})
     void soportaSoloDwg(String nombre, boolean esperado) {
-        assertThat(new LectorDePlanoDwg(conversorQueDejaElFixture).soporta(nombre))
-                .isEqualTo(esperado);
+        assertThat(lector(conversorQueDejaElFixture).soporta(nombre)).isEqualTo(esperado);
     }
 
     @Test
     void leeElDxfQueGeneraElConversorConElLectorDeDxf() {
         Dibujo esperado = new LectorDePlanoDxf().leer(fixture());
 
-        Dibujo dibujo = new LectorDePlanoDwg(conversorQueDejaElFixture).leer(archivo(DWG));
+        Dibujo dibujo = lector(conversorQueDejaElFixture).leer(archivo(DWG));
 
         assertThat(dibujo).isEqualTo(esperado);
     }
@@ -83,7 +105,7 @@ class LectorDePlanoDwgTest {
             return conversorQueDejaElFixture.convertirADxf(dwg, carpetaSalida);
         };
 
-        new LectorDePlanoDwg(conversor).leer(archivo(DWG));
+        lector(conversor).leer(archivo(DWG));
 
         assertThat(recibidos).hasSize(1);
     }
@@ -91,7 +113,7 @@ class LectorDePlanoDwgTest {
     @Test
     @DisplayName("RNF-16: borra la copia temporal del plano al terminar")
     void borraLaCarpetaTemporalAlTerminar() {
-        new LectorDePlanoDwg(conversorQueDejaElFixture).leer(archivo(DWG));
+        lector(conversorQueDejaElFixture).leer(archivo(DWG));
 
         Path temporal = recibidos.getFirst().getParent().getParent();
         assertThat(Files.exists(temporal)).isFalse();
@@ -105,8 +127,7 @@ class LectorDePlanoDwgTest {
             throw new PlanoInvalidoException("No se pudo convertir");
         };
 
-        assertThatThrownBy(() -> new LectorDePlanoDwg(falla).leer(archivo(DWG)))
-                .isInstanceOf(PlanoInvalidoException.class);
+        assertThatThrownBy(() -> lector(falla).leer(archivo(DWG))).isInstanceOf(PlanoInvalidoException.class);
 
         Path temporal = recibidos.getFirst().getParent().getParent();
         assertThat(Files.exists(temporal)).isFalse();
@@ -116,7 +137,7 @@ class LectorDePlanoDwgTest {
     void rechazaUnArchivoQueNoEmpiezaComoUnDwgSinLlamarAlConversor() {
         byte[] noEsDwg = "esto no es un plano".getBytes(StandardCharsets.UTF_8);
 
-        assertThatThrownBy(() -> new LectorDePlanoDwg(conversorQueDejaElFixture).leer(archivo(noEsDwg)))
+        assertThatThrownBy(() -> lector(conversorQueDejaElFixture).leer(archivo(noEsDwg)))
                 .isInstanceOf(PlanoInvalidoException.class)
                 .hasMessage("El archivo no es un DWG válido.");
         assertThat(recibidos).isEmpty();
@@ -124,13 +145,13 @@ class LectorDePlanoDwgTest {
 
     @Test
     void rechazaUnArchivoVacio() {
-        assertThatThrownBy(() -> new LectorDePlanoDwg(conversorQueDejaElFixture).leer(archivo(new byte[0])))
+        assertThatThrownBy(() -> lector(conversorQueDejaElFixture).leer(archivo(new byte[0])))
                 .isInstanceOf(PlanoInvalidoException.class);
     }
 
     @Test
     void rechazaUnDwgMasGrandeQueElLimiteSinLlamarAlConversor() {
-        LectorDePlanoDwg lector = new LectorDePlanoDwg(conversorQueDejaElFixture, new LectorDePlanoDxf(), 10);
+        LectorDePlanoDwg lector = lector(conversorQueDejaElFixture, 10);
 
         assertThatThrownBy(() -> lector.leer(archivo(DWG)))
                 .isInstanceOf(PlanoInvalidoException.class)
@@ -140,7 +161,7 @@ class LectorDePlanoDwgTest {
 
     @Test
     void aceptaUnDwgJustoDelTamanoMaximo() {
-        LectorDePlanoDwg lector = new LectorDePlanoDwg(conversorQueDejaElFixture, new LectorDePlanoDxf(), DWG.length);
+        LectorDePlanoDwg lector = lector(conversorQueDejaElFixture, DWG.length);
 
         assertThat(lector.leer(archivo(DWG))).isEqualTo(new LectorDePlanoDxf().leer(fixture()));
     }
@@ -151,13 +172,43 @@ class LectorDePlanoDwgTest {
             throw new LectorNoDisponibleException("Falta el conversor");
         };
 
-        assertThatThrownBy(() -> new LectorDePlanoDwg(sinConversor).leer(archivo(DWG)))
+        assertThatThrownBy(() -> lector(sinConversor).leer(archivo(DWG)))
                 .isInstanceOf(LectorNoDisponibleException.class);
     }
 
     @Test
     void rechazaUnTamanoMaximoQueNoEsPositivo() {
-        assertThatThrownBy(() -> new LectorDePlanoDwg(conversorQueDejaElFixture, new LectorDePlanoDxf(), 0))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> lector(conversorQueDejaElFixture, 0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void creaLasCarpetasTemporalesDentroDeLaCarpetaDeTrabajo() {
+        lector(conversorQueDejaElFixture).leer(archivo(DWG));
+
+        Path temporal = recibidos.getFirst().getParent().getParent();
+        assertThat(temporal.getParent()).isEqualTo(carpetaDeTrabajo);
+    }
+
+    @Test
+    @DisplayName("en Linux y Mac, la carpeta temporal solo la puede leer el usuario")
+    void laCarpetaTemporalEsSoloDelUsuario() {
+        assumeTrue(
+                carpetaDeTrabajo.getFileSystem().supportedFileAttributeViews().contains("posix"));
+        ConversorDwg revisaPermisos = (dwg, carpetaSalida) -> {
+            try {
+                Path temporal = dwg.getParent().getParent();
+                assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(temporal)))
+                        .isEqualTo("rwx------");
+                assertThat(PosixFilePermissions.toString(Files.getPosixFilePermissions(carpetaDeTrabajo)))
+                        .isEqualTo("rwx------");
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            return conversorQueDejaElFixture.convertirADxf(dwg, carpetaSalida);
+        };
+
+        lector(revisaPermisos).leer(archivo(DWG));
+
+        assertThat(recibidos).hasSize(1);
     }
 }

@@ -130,7 +130,7 @@ Archivos en `src/test/resources/planos/`.
 `infraestructura/dwg/LectorDePlanoDwg` acepta `.dwg` ([ADR-0007](../adr/0007-dwg-con-oda-file-converter.md)):
 
 1. Comprueba que el archivo empiece como un DWG (`AC10…`) y que no pase de 20 MB.
-2. Lo guarda en una carpeta temporal y lo convierte con el ODA File Converter (`ConversorOda`): `ODAFileConverter <entrada> <salida> ACAD2018 DXF 0 1`.
+2. Lo guarda en una carpeta temporal dentro de `~/.descriptor-parcelas/temporal` (no en la carpeta temporal del sistema, que en Linux comparten todos los usuarios; en Linux y Mac, con permisos solo para el usuario) y lo convierte con el ODA File Converter (`ConversorOda`): `ODAFileConverter <entrada> <salida> ACAD2018 DXF 0 1`.
 3. Lee el DXF generado con `LectorDePlanoDxf` (límite de 120 MB: el DXF ocupa 4 a 5 veces lo que el DWG).
 4. Borra la carpeta temporal, aunque algo falle.
 
