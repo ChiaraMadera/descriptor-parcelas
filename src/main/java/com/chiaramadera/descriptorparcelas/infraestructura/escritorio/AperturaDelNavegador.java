@@ -1,6 +1,5 @@
 package com.chiaramadera.descriptorparcelas.infraestructura.escritorio;
 
-import java.awt.HeadlessException;
 import java.awt.SplashScreen;
 import java.net.URI;
 import java.util.Objects;
@@ -35,8 +34,8 @@ public final class AperturaDelNavegador implements ApplicationListener<Applicati
             if (ventana != null) {
                 ventana.close();
             }
-        } catch (HeadlessException | UnsupportedOperationException | IllegalStateException e) {
-            // Sin pantalla o ya cerrada: no hay nada que cerrar
+        } catch (UnsupportedOperationException | IllegalStateException e) {
+            // Sin pantalla (HeadlessException es un UnsupportedOperationException) o ya cerrada: no hay nada que cerrar
         }
     }
 
