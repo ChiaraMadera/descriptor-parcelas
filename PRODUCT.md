@@ -35,11 +35,16 @@ Calcula todo desde la geometría del propio plano y escribe con la redacción ex
 - Medidas, rumbos y ángulos son de solo lectura en la demo; los linderos y el encabezado los carga la secretaria.
 - Si cambia un dato después de generar, el texto queda marcado como desactualizado.
 - Chrome y Firefox actuales, escritorio. Celular fuera de alcance en la demo.
-- Terminología de la oficina: vértice, lado, rumbo (noreste, sud…), ángulo `90º07’22”`, lindero, designación ("LOTE 264-2408"), superficie `42Has 5475.55m2`.
+- Terminología de la oficina: vértice, lado, rumbo (noreste, sud…), ángulo `90º07’22”`, lindero, designación ("LOTE 9999-0001"), superficie `42Has 5475.55m2`.
 
 ## Brand Commitments
 
-La oficina tiene logo y colores propios que la interfaz debe usar. Pendiente: recibir el logo y los valores de color de la autora; hasta entonces no se inventan.
+Identidad tomada de la tarjeta del Estudio (no hay manual de marca):
+
+- Nombre: "Estudio De Angelis — Agrimensura".
+- Logotipo: "De Angelis" en serif clara, con ESTUDIO arriba y AGRIMENSURA abajo, espaciados y separados por un hilo fino.
+- Símbolo: la estación roja con sus visuales.
+- Colores: fondo azul-carbón (`#17202b`) y rojo de la estación (`#c2303a`). Se tomaron de una foto de la tarjeta y se pueden ajustar.
 
 ## Evidence on Hand
 

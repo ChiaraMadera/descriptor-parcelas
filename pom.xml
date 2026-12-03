@@ -148,6 +148,7 @@
                                         <include>com.chiaramadera.descriptorparcelas.dominio.*</include>
                                         <include>com.chiaramadera.descriptorparcelas.aplicacion*</include>
                                         <include>com.chiaramadera.descriptorparcelas.infraestructura.dxf</include>
+                                        <include>com.chiaramadera.descriptorparcelas.infraestructura.dwg</include>
                                     </includes>
                                     <limits>
                                         <limit>

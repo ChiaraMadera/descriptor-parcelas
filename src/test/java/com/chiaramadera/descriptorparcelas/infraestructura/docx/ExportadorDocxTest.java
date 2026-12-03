@@ -94,8 +94,8 @@ class ExportadorDocxTest {
     @CsvSource(
             delimiterString = " -> ",
             value = {
-                "LOTE 264-2408 -> DESCRIPCION_LOTE_264-2408.docx",
-                "LOTE 264/2408 -> DESCRIPCION_LOTE_264_2408.docx",
+                "LOTE 9999-0001 -> DESCRIPCION_LOTE_9999-0001.docx",
+                "LOTE 9999/0001 -> DESCRIPCION_LOTE_9999_0001.docx",
                 "Lote: 3 \"A\" -> DESCRIPCION_Lote__3__A_.docx",
                 "  PARCELA Ñ.1  -> DESCRIPCION_PARCELA_Ñ.1.docx"
             })

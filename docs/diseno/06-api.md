@@ -27,7 +27,7 @@ El servidor no guarda nada: la pantalla recibe el análisis y, para redactar o e
 
 ```json
 {
-  "encabezado": { "departamento": "TERCERO ARRIBA", "pedania": "…", "lugar": "…", "designacion": "LOTE 264-2408" },
+  "encabezado": { "departamento": "TERCERO ARRIBA", "pedania": "…", "lugar": "…", "designacion": "LOTE 9999-0001" },
   "vertices": [ { "nombre": "E", "x": 1321.98, "y": 1566.90 }, … ],
   "linderos": [ "Camino público", "Camino público", null, … ],
   "verticeInicial": "E",
@@ -42,13 +42,14 @@ El servidor no guarda nada: la pantalla recibe el análisis y, para redactar o e
 ## Formato de error
 
 ```json
-{ "error": "FORMATO_NO_SOPORTADO", "mensaje": "No se puede leer el archivo \"plano.dwg\": solo se aceptan planos en formato DXF. Desde AutoCAD: Guardar como → AutoCAD DXF.", "campos": [] }
+{ "error": "FORMATO_NO_SOPORTADO", "mensaje": "No se puede leer el archivo \"plano.pdf\": solo se aceptan planos de AutoCAD en formato DWG o DXF.", "campos": [] }
 ```
 
 | Situación | HTTP | `error` |
 |---|---|---|
-| Extensión no soportada (incluye .dwg) | 400 | `FORMATO_NO_SOPORTADO` |
-| DXF ilegible | 400 | `ARCHIVO_INVALIDO` |
+| Extensión que no es DWG ni DXF | 400 | `FORMATO_NO_SOPORTADO` |
+| DXF o DWG ilegible, o DWG que no se pudo convertir | 400 | `ARCHIVO_INVALIDO` |
+| DWG sin el ODA File Converter instalado | 503 | `LECTOR_NO_DISPONIBLE` (explica qué instalar y cómo seguir con DXF) |
 | Archivo de más de 20 MB | 413 | `ARCHIVO_MUY_GRANDE` |
 | Falta el archivo | 400 | `DATOS_INVALIDOS` (campo `archivo`) |
 | Datos de la parcela incompletos | 400 | `DATOS_INVALIDOS` (con la lista de campos: `"parcela.encabezado.departamento: falta el departamento"`) |
@@ -65,7 +66,9 @@ Tests con `MockMvc` y la configuración real de Spring (`ApiTest`).
 | # | Cuando | Entonces |
 |---|--------|----------|
 | 1 | POST `/api/planos/analizar` con `plano-6-lados` | 200, primer candidato con 6 vértices y superficie 425475.55 |
-| 2 | POST con un `.dwg` | 400 `FORMATO_NO_SOPORTADO` con el mensaje de cómo exportar a DXF |
+| 2 | POST con un `.pdf` | 400 `FORMATO_NO_SOPORTADO` que menciona DWG o DXF |
+| 2b | POST con un `.dwg` sin el conversor instalado | 503 `LECTOR_NO_DISPONIBLE` que nombra el ODA File Converter y cómo guardar como DXF |
+| 2c | POST con un `.dwg` que no lo es | 400 `ARCHIVO_INVALIDO` "El archivo no es un DWG válido." |
 | 3 | POST sin archivo | 400 `DATOS_INVALIDOS` |
 | 4 | POST `/api/descripciones` con el rectángulo de la diseño 02 | 200 y el texto del criterio 1 de la diseño 04 |
 | 5 | POST `/api/descripciones` sin departamento | 400 `DATOS_INVALIDOS` que menciona `departamento` |

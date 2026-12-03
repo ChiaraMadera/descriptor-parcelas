@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Descriptor de parcelas · Estudio De Angelis</title>
-  <meta name="description" content="Descripción técnica de parcelas a partir del plano DXF.">
+  <meta name="description" content="Descripción técnica de parcelas a partir del plano de AutoCAD.">
   <meta name="color-scheme" content="light">
   <link rel="preload" href="fuentes/public-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="estilos.css">
@@ -50,13 +50,13 @@
     <section class="carga" id="carga" aria-labelledby="carga-titulo">
       <div class="celda carga-celda" id="zona-carga">
         <h1 class="cuadro-titulo" id="carga-titulo">Plano de mensura</h1>
-        <p class="carga-explicacion">Subí el plano exportado de AutoCAD en formato DXF. El sistema busca el polígono de la parcela y calcula medidas, rumbos, ángulos y superficie.</p>
+        <p class="carga-explicacion">Subí el plano de AutoCAD, en DWG o en DXF. El sistema busca el polígono de la parcela y calcula medidas, rumbos, ángulos y superficie.</p>
         <label class="boton boton-principal carga-boton" for="archivo">
           <svg class="icono" aria-hidden="true"><use href="#i-subir"/></svg>
-          Elegir archivo DXF
+          Elegir plano
         </label>
-        <input class="visualmente-oculto" type="file" id="archivo" name="archivo" accept=".dxf">
-        <p class="carga-ayuda">También podés arrastrarlo y soltarlo acá. Si tenés un .dwg, en AutoCAD usá Guardar como → AutoCAD DXF.</p>
+        <input class="visualmente-oculto" type="file" id="archivo" name="archivo" accept=".dwg,.dxf">
+        <p class="carga-ayuda">También podés arrastrarlo y soltarlo acá.</p>
         <p class="carga-leyendo" id="leyendo" hidden>
           <progress class="girador" aria-label="Leyendo el plano"></progress>
           Leyendo el plano…
@@ -117,7 +117,7 @@
             <div class="campo">
               <label class="rotulo" for="designacion">Designación <abbr title="obligatorio">*</abbr></label>
               <input id="designacion" name="designacion" required autocomplete="off" spellcheck="false" aria-describedby="designacion-ayuda" data-error="designacion-error">
-              <p class="campo-ayuda" id="designacion-ayuda">Como va en el texto: LOTE 264-2408.</p>
+              <p class="campo-ayuda" id="designacion-ayuda">Como va en el texto: LOTE 9999-0001.</p>
               <p class="campo-error" id="designacion-error">Falta la designación.</p>
             </div>
           </div>

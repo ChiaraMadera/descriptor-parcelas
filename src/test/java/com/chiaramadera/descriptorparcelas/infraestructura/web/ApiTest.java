@@ -22,8 +22,11 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
-/** La API completa, con la configuración real de Spring (criterios de aceptación del diseño 06). */
-@SpringBootTest
+/**
+ * La API completa, con la configuración real de Spring (criterios de aceptación del diseño 06). El conversor de DWG
+ * apunta a una ruta que no existe, para que el resultado no dependa de si la PC lo tiene instalado.
+ */
+@SpringBootTest(properties = "descriptor.oda.ejecutable=/ruta/que/no/existe/ODAFileConverter")
 @AutoConfigureMockMvc
 class ApiTest {
 
@@ -72,13 +75,35 @@ class ApiTest {
     }
 
     @Test
-    void rechazaUnDwgExplicandoComoExportarADxf() throws Exception {
-        MockMultipartFile archivo = new MockMultipartFile("archivo", "plano.dwg", null, new byte[] {1, 2, 3});
+    void rechazaUnFormatoQueNoEsDeAutocad() throws Exception {
+        MockMultipartFile archivo = new MockMultipartFile("archivo", "plano.pdf", null, new byte[] {1, 2, 3});
 
         mvc.perform(multipart("/api/planos/analizar").file(archivo))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("FORMATO_NO_SOPORTADO"))
+                .andExpect(jsonPath("$.mensaje").value(containsString("DWG o DXF")));
+    }
+
+    @Test
+    void sinElConversorInstaladoExplicaQueInstalarYComoSeguirConDxf() throws Exception {
+        MockMultipartFile archivo = new MockMultipartFile(
+                "archivo", "plano.dwg", null, "AC1027 dibujo".getBytes(StandardCharsets.US_ASCII));
+
+        mvc.perform(multipart("/api/planos/analizar").file(archivo))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.error").value("LECTOR_NO_DISPONIBLE"))
+                .andExpect(jsonPath("$.mensaje").value(containsString("ODA File Converter")))
                 .andExpect(jsonPath("$.mensaje").value(containsString("Guardar como → AutoCAD DXF")));
+    }
+
+    @Test
+    void rechazaUnDwgIlegibleSinIntentarConvertirlo() throws Exception {
+        MockMultipartFile archivo = new MockMultipartFile("archivo", "plano.dwg", null, new byte[] {1, 2, 3});
+
+        mvc.perform(multipart("/api/planos/analizar").file(archivo))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("ARCHIVO_INVALIDO"))
+                .andExpect(jsonPath("$.mensaje").value("El archivo no es un DWG válido."));
     }
 
     @Test

@@ -1,6 +1,6 @@
 # ADR-0001 — DXF como formato de entrada principal
 
-**Estado:** Aceptado · **Fecha:** 2026-12-01
+**Estado:** Reemplazado en parte por [ADR-0007](0007-dwg-con-oda-file-converter.md) (ahora se acepta DWG) · **Fecha:** 2026-12-01
 
 ## Contexto
 
