@@ -64,10 +64,15 @@ public final class ConversorOda implements ConversorDwg {
     }
 
     @Override
-    public Path convertirADxf(Path dwg, Path carpetaSalida) {
+    public void verificarDisponible() {
         if (!disponible()) {
             throw new LectorNoDisponibleException(FALTA_EL_CONVERSOR);
         }
+    }
+
+    @Override
+    public Path convertirADxf(Path dwg, Path carpetaSalida) {
+        verificarDisponible();
         Path carpetaEntrada = Objects.requireNonNull(dwg.toAbsolutePath().getParent());
         List<String> comando = new ArrayList<>(prefijo);
         comando.addAll(List.of(
@@ -98,15 +103,26 @@ public final class ConversorOda implements ConversorDwg {
         }
         try {
             if (!proceso.waitFor(espera.toMillis(), TimeUnit.MILLISECONDS)) {
-                proceso.destroyForcibly();
+                terminar(proceso);
                 throw new PlanoInvalidoException(
                         "La conversión del DWG tardó más de %d segundos. Probá guardarlo".formatted(espera.toSeconds())
                                 + " como AutoCAD DXF y subir ese archivo.");
             }
         } catch (InterruptedException e) {
-            proceso.destroyForcibly();
+            terminar(proceso);
             Thread.currentThread().interrupt();
             throw new PlanoInvalidoException("Se interrumpió la conversión del DWG.", e);
+        }
+    }
+
+    /** Corta el proceso y todos sus hijos (por ejemplo, {@code xvfb-run} y el ODA) y espera a que el proceso cierre. */
+    private static void terminar(Process proceso) {
+        proceso.descendants().forEach(ProcessHandle::destroyForcibly);
+        proceso.destroyForcibly();
+        try {
+            proceso.waitFor(2, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 

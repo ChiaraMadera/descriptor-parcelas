@@ -7,6 +7,14 @@ import java.nio.file.Path;
 public interface ConversorDwg {
 
     /**
+     * Comprueba si el conversor está disponible antes de escribir archivos temporales a disco.
+     *
+     * @throws com.chiaramadera.descriptorparcelas.aplicacion.puertos.LectorNoDisponibleException si el conversor no
+     *     está instalado
+     */
+    default void verificarDisponible() {}
+
+    /**
      * Convierte el DWG y devuelve la ruta del DXF generado.
      *
      * @param dwg el plano; su carpeta no tiene otros archivos (el ODA File Converter convierte carpetas enteras)

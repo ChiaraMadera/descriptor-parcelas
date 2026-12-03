@@ -119,6 +119,19 @@ class ConversorOdaTest {
     }
 
     @Test
+    @Timeout(5)
+    void alCortarPorTiempoTambienTerminaLosProcesosHijos() throws IOException, InterruptedException {
+        Path marcaHijoVivo = carpeta.resolve("hijo-vivo.txt");
+        Path oda = odaDeMentira("(sleep 0.5 && : > '" + marcaHijoVivo + "') &\nwait");
+        ConversorOda conversor = new ConversorOda(oda, List.of(), Duration.ofMillis(200));
+
+        assertThatThrownBy(() -> conversor.convertirADxf(dwg, salida)).isInstanceOf(PlanoInvalidoException.class);
+
+        Thread.sleep(600);
+        assertThat(Files.exists(marcaHijoVivo)).isFalse();
+    }
+
+    @Test
     void sinEjecutableAvisaQueHayQueInstalarElConversor() {
         ConversorOda conversor = new ConversorOda(null, List.of(), ESPERA);
 
