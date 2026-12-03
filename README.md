@@ -66,14 +66,17 @@ cd descriptor-parcelas
 
 ## Instalación en la oficina
 
-SURA se instala como cualquier programa de Windows ([ADR-0008](docs/adr/0008-instalador-con-jpackage.md)). No hace falta instalar Java.
+SURA se instala en Windows sin permisos de administrador y sin instalar Java aparte ([ADR-0009](docs/adr/0009-paquete-zip-con-java-firmado.md)).
 
-1. Descargar `SURA-<versión>.msi` de la página de [Releases](../../releases) del repositorio.
-2. Abrirlo. Como el instalador no tiene firma digital, la primera vez Windows muestra "Windows protegió su PC": hacer clic en *Más información → Ejecutar de todas formas*.
-3. Para leer planos DWG, instalar también el [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (gratuito). Sin él, SURA lee planos DXF.
-4. Abrir **SURA** desde el acceso directo del escritorio o del menú Inicio: se abre el navegador con el programa.
+1. Descargar `SURA-<versión>.zip` de la página de [Releases](../../releases) del repositorio.
+2. Clic derecho en el `.zip` → *Extraer todo*.
+3. En la carpeta extraída, doble clic en **`Instalar SURA.cmd`**. Copia el programa a `%LOCALAPPDATA%\SURA` y crea los accesos directos "SURA" en el escritorio y en el menú Inicio.
+4. Para leer planos DWG, instalar también el [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (gratuito). Sin él, SURA lee planos DXF.
+5. Abrir **SURA** desde el acceso directo: aparece una ventana "Abriendo…" y después se abre el navegador con el programa.
 
-Para actualizar, se instala el `.msi` nuevo encima del anterior. El programa queda abierto en segundo plano aunque se cierre la pestaña; un doble clic en el acceso directo vuelve a abrir la página. El registro está en `C:\Users\<usuario>\.descriptor-parcelas\sura.log`.
+Para actualizar, se hace lo mismo con el `.zip` de la versión nueva. Para quitarlo, `Desinstalar SURA.cmd`. El programa queda abierto en segundo plano aunque se cierre la pestaña; un doble clic en el acceso directo vuelve a abrir la página. El registro está en `C:\Users\<usuario>\.descriptor-parcelas\sura.log`.
+
+El paquete trae el Java oficial de Eclipse Temurin, firmado digitalmente, para que el antivirus de Windows no bloquee el programa (con el instalador `.msi` de `jpackage` lo bloqueaba).
 
 ### Publicar una versión nueva
 
@@ -84,7 +87,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-GitHub Actions arma el instalador en Windows y lo publica en Releases (workflow `Instalador`). Para probar el instalador sin publicar una versión: *Actions → Instalador → Run workflow*; el `.msi` queda como artefacto de esa ejecución.
+GitHub Actions arma el `.zip` y lo publica en Releases (workflow `Instalador`). Para probarlo sin publicar una versión: *Actions → Instalador → Run workflow*; el `.zip` queda como artefacto de esa ejecución.
 
 ## Uso
 

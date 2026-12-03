@@ -28,4 +28,11 @@ class AperturaDelNavegadorTest {
 
         assertThat(abiertas).isEmpty();
     }
+
+    @Test
+    void sinVentanaDeInicioNoFalla() {
+        AperturaDelNavegador.cerrarVentanaDeInicio();
+
+        assertThat(abiertas).isEmpty();
+    }
 }
