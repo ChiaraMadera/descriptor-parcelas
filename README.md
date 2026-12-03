@@ -1,6 +1,6 @@
-# Descriptor de Parcelas
+# Sura — Descriptor de Parcelas
 
-Aplicación web que genera automáticamente la descripción técnica de una parcela a partir de su plano de AutoCAD (DWG o DXF).
+**Sura** es una aplicación web que genera automáticamente la descripción técnica de una parcela a partir de su plano de AutoCAD (DWG o DXF).
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)
@@ -26,7 +26,7 @@ Aplicación web que genera automáticamente la descripción técnica de una parc
 
 En agrimensura, cada plano de una parcela se acompaña de una descripción que la recorre vértice por vértice, indicando rumbo, ángulo, medida y lindero de cada lado, y la superficie total. Hoy ese texto se redacta a mano.
 
-Descriptor de Parcelas lee el plano exportado de AutoCAD, detecta el polígono de la parcela, calcula sus datos geométricos y genera la descripción con el formato habitual, lista para copiar o descargar en Word.
+Sura lee el plano exportado de AutoCAD, detecta el polígono de la parcela, calcula sus datos geométricos y genera la descripción con el formato habitual, lista para copiar o descargar en Word.
 
 ## Características
 

@@ -41,9 +41,10 @@ Calcula todo desde la geometría del propio plano y escribe con la redacción ex
 
 Identidad tomada de la tarjeta del Estudio (no hay manual de marca):
 
-- Nombre: "Estudio De Angelis — Agrimensura".
+- Nombre del programa: **Sura**. Pie: "Hecho con ♥ por Chiara Madera".
+- Nombre del Estudio: "Estudio De Angelis — Agrimensura".
 - Logotipo: "De Angelis" en serif clara, con ESTUDIO arriba y AGRIMENSURA abajo, espaciados y separados por un hilo fino.
-- Símbolo: la estación roja con sus visuales.
+- Símbolo: la estación roja con sus visuales, sobre media Tierra (foto "The Blue Marble" de la NASA, de dominio público).
 - Colores: fondo azul-carbón (`#17202b`) y rojo de la estación (`#c2303a`). Se tomaron de una foto de la tarjeta y se pueden ajustar.
 
 ## Evidence on Hand

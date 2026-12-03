@@ -1,4 +1,4 @@
-/* Descriptor de parcelas · Estudio De Angelis
+/* Sura, descriptor de parcelas · Estudio De Angelis
    Ficha catastral: barra de tinta de la tarjeta del Estudio, papel frío y celdas de hilo fino. */
 
 @font-face {
@@ -103,6 +103,8 @@ html {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
   margin: 0;
   min-height: 100dvh;
   background: var(--papel);
@@ -175,6 +177,14 @@ figure {
   color: var(--tinta-clara);
 }
 
+/* El logotipo del Estudio a la izquierda; a la derecha, el archivo, el botón y SURA */
+.barra-acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--e-4);
+  margin-inline-start: auto;
+}
+
 .logotipo {
   display: flex;
   align-items: center;
@@ -188,16 +198,37 @@ figure {
   outline-color: var(--tinta-clara);
 }
 
-.estacion {
-  width: 2.4rem;
-  height: 2.4rem;
+/* La marca de la tarjeta: media Tierra y, dibujada encima, la estación roja con sus visuales */
+.marca {
+  position: relative;
   flex: none;
+  inline-size: 4.4rem;
+  block-size: 2.9rem;
+}
+
+.tierra {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.estacion {
+  position: absolute;
+  /* El punto de la estación (14, 54 de 64) queda sobre el globo, abajo a la izquierda; las visuales lo cruzan */
+  inset-block-end: 0.2rem;
+  inset-inline-start: 0.55rem;
+  width: 2.9rem;
+  height: 2.9rem;
+  /* Un borde oscuro fino para que el rojo se lea sobre las nubes y el mar */
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.85)) drop-shadow(0 0 1px rgb(0 0 0 / 0.6));
 }
 
 .estacion path {
   fill: none;
   stroke: var(--estacion);
-  stroke-width: 1.6;
+  stroke-width: 2.2;
   stroke-linecap: round;
 }
 
@@ -233,18 +264,21 @@ figure {
   letter-spacing: 0.36em;
 }
 
+/* El nombre del programa es el h1 de la página. Las mayúsculas van por CSS: en el HTML dice "Sura",
+   así el lector de pantalla no lo deletrea. */
 .barra-producto {
+  margin: 0;
   padding-inline-start: var(--e-5);
   border-inline-start: 1px solid var(--tinta-2);
-  color: var(--tinta-tenue);
-  font-size: var(--t-chico);
-  font-weight: 600;
-  letter-spacing: 0.08em;
+  color: var(--tinta-clara);
+  font-size: var(--t-mayor);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .barra-archivo {
-  margin-inline-start: auto;
   max-inline-size: 28ch;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -253,13 +287,7 @@ figure {
   font-size: var(--t-chico);
 }
 
-.barra .boton {
-  margin-inline-start: var(--e-2);
-}
 
-.barra-archivo[hidden] + .boton {
-  margin-inline-start: auto;
-}
 
 /* --------------------------------------------------------------- Botones */
 
@@ -328,9 +356,41 @@ figure {
   font-size: var(--t-chico);
 }
 
+/* ------------------------------------------------------------------ Pie */
+
+.pie {
+  padding: var(--e-4) var(--e-6) var(--e-5);
+  border-block-start: 1px solid var(--hilo);
+  color: var(--texto-2);
+  font-size: var(--t-chico);
+  text-align: center;
+}
+
+.pie p {
+  margin: 0;
+}
+
+.corazon {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  vertical-align: -0.15em;
+  fill: var(--estacion);
+}
+
+.pie-producto {
+  color: var(--texto);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 /* ---------------------------------------------------------------- Ficha */
 
 main {
+  flex: 1;
+  inline-size: 100%;
+  box-sizing: border-box;
   max-inline-size: 90rem;
   margin-inline: auto;
   padding: var(--e-6) var(--e-6) var(--e-7);
@@ -1036,8 +1096,23 @@ input:user-invalid ~ .campo-error {
     padding-inline: var(--e-4);
   }
 
-  .barra-producto {
+  /* En pantallas angostas: el logotipo y SURA arriba, el archivo y el botón en su propia fila */
+  .barra-acciones {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: var(--e-2);
+  }
+
+  .barra-acciones:not(:has(:not([hidden]))) {
     display: none;
+  }
+
+  .barra-producto {
+    margin-inline-start: auto;
+    padding-inline-start: 0;
+    border-inline-start: 0;
   }
 }
 
@@ -1083,6 +1158,39 @@ input:user-invalid ~ .campo-error {
 
   .texto-descripcion {
     text-align: start;
+  }
+
+  /* En el celular, SURA y el logotipo entran juntos en la primera fila */
+  .barra {
+    gap: var(--e-3);
+  }
+
+  .barra-producto {
+    font-size: var(--t-grande);
+  }
+
+  .marca {
+    inline-size: 3.4rem;
+    block-size: 2.3rem;
+  }
+
+  .estacion {
+    inset-inline-start: 0.4rem;
+    width: 2.3rem;
+    height: 2.3rem;
+  }
+
+  .logotipo-nombre {
+    font-size: 1.3rem;
+  }
+
+  .barra-acciones .boton {
+    white-space: nowrap;
+  }
+
+  .barra-archivo {
+    flex: 1 1 0;
+    min-inline-size: 0;
   }
 }
 
