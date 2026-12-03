@@ -81,12 +81,14 @@ public final class LectorDePlanoDwg implements LectorDePlano {
 
     @Override
     public Dibujo leer(InputStream archivo) {
+        byte[] inicio = leerFirma(archivo);
+        conversor.verificarDisponible();
         Path temporal = crearCarpetaTemporal();
         try {
             Path entrada = Files.createDirectory(temporal.resolve("entrada"));
             Path salida = Files.createDirectory(temporal.resolve("salida"));
             Path dwg = entrada.resolve("plano.dwg");
-            guardar(archivo, dwg);
+            guardar(inicio, archivo, dwg);
             Path dxf = conversor.convertirADxf(dwg, salida);
             try (InputStream convertido = Files.newInputStream(dxf)) {
                 return lectorDxf.leer(convertido);
@@ -117,12 +119,21 @@ public final class LectorDePlanoDwg implements LectorDePlano {
         return carpetaDeTrabajo.getFileSystem().supportedFileAttributeViews().contains("posix");
     }
 
-    /** Copia el archivo hasta el límite, después de comprobar que empieza como un DWG. */
-    private void guardar(InputStream archivo, Path destino) throws IOException {
-        byte[] inicio = archivo.readNBytes(FIRMA.length);
-        if (!Arrays.equals(inicio, FIRMA)) {
-            throw new PlanoInvalidoException("El archivo no es un DWG válido.");
+    /** Comprueba que el archivo empieza con la firma DWG antes de verificar el conversor o tocar el disco. */
+    private static byte[] leerFirma(InputStream archivo) {
+        try {
+            byte[] inicio = archivo.readNBytes(FIRMA.length);
+            if (!Arrays.equals(inicio, FIRMA)) {
+                throw new PlanoInvalidoException("El archivo no es un DWG válido.");
+            }
+            return inicio;
+        } catch (IOException e) {
+            throw new PlanoInvalidoException("No se pudo leer el archivo.", e);
         }
+    }
+
+    /** Copia el archivo hasta el límite, a partir de la firma ya validada. */
+    private void guardar(byte[] inicio, InputStream archivo, Path destino) throws IOException {
         try (OutputStream salida = Files.newOutputStream(destino)) {
             salida.write(inicio);
             long copiados = inicio.length;

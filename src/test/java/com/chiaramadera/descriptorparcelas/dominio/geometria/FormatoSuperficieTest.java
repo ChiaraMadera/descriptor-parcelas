@@ -39,6 +39,13 @@ class FormatoSuperficieTest {
     }
 
     @Test
+    void formateaSuperficiesQueSuperanElMaximoDeEnteroEnHectareas() {
+        BigDecimal enorme = new BigDecimal("30000000000000.25");
+
+        assertThat(FormatoSuperficie.formatear(enorme)).isEqualTo("3000000000Has 0.25m2");
+    }
+
+    @Test
     @DisplayName("CA-9: lee superficies con punto de miles y texto alrededor")
     void leeSuperficieConPuntoDeMiles() {
         assertThat(FormatoSuperficie.parse("Sup. 14Ha 4.564.48m²")).isEqualByComparingTo("144564.48");

@@ -177,6 +177,14 @@ class LectorDePlanoDwgTest {
     }
 
     @Test
+    void siElConversorOdaNoEstaDisponibleFallaAntesDeCrearCarpetasTemporales() {
+        ConversorOda sinOda = new ConversorOda(null, List.of(), ConversorOda.ESPERA_POR_DEFECTO);
+
+        assertThatThrownBy(() -> lector(sinOda).leer(archivo(DWG))).isInstanceOf(LectorNoDisponibleException.class);
+        assertThat(Files.exists(carpetaDeTrabajo)).isFalse();
+    }
+
+    @Test
     void rechazaUnTamanoMaximoQueNoEsPositivo() {
         assertThatThrownBy(() -> lector(conversorQueDejaElFixture, 0)).isInstanceOf(IllegalArgumentException.class);
     }

@@ -186,4 +186,13 @@ class ParcelaTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("La parcela tiene 6 lados y se cargaron 1 linderos");
     }
+
+    @Test
+    void rechazaVerticesConCoordenadasNoFinitas() {
+        assertThatThrownBy(() -> new Vertice("A", Double.NaN, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Vertice("A", Double.POSITIVE_INFINITY, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Vertice("A", 0, Double.NEGATIVE_INFINITY))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

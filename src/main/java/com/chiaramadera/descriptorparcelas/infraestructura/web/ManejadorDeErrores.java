@@ -4,11 +4,13 @@ import com.chiaramadera.descriptorparcelas.aplicacion.FormatoNoSoportadoExceptio
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.LectorNoDisponibleException;
 import com.chiaramadera.descriptorparcelas.aplicacion.puertos.PlanoInvalidoException;
 import com.chiaramadera.descriptorparcelas.infraestructura.web.dto.ErrorDto;
+import java.lang.System.Logger.Level;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -27,7 +29,9 @@ public class ManejadorDeErrores {
     static final String ARCHIVO_MUY_GRANDE = "ARCHIVO_MUY_GRANDE";
     static final String DATOS_INVALIDOS = "DATOS_INVALIDOS";
     static final String LECTOR_NO_DISPONIBLE = "LECTOR_NO_DISPONIBLE";
+    static final String ERROR_INTERNO = "ERROR_INTERNO";
 
+    private static final System.Logger LOG = System.getLogger(ManejadorDeErrores.class.getName());
     private static final String FALTA_EL_ARCHIVO = "Falta el archivo del plano.";
 
     @ExceptionHandler(FormatoNoSoportadoException.class)
@@ -85,6 +89,20 @@ public class ManejadorDeErrores {
     ResponseEntity<ErrorDto> parcelaInvalida(IllegalArgumentException e) {
         String mensaje = e.getMessage() == null ? "Los datos de la parcela no son válidos." : e.getMessage();
         return error(HttpStatus.BAD_REQUEST, DATOS_INVALIDOS, mensaje, List.of());
+    }
+
+    /** Cualquier otro error no previsto: se registra para diagnóstico y se responde sin detalles técnicos. */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ErrorDto> errorInesperado(Exception e) throws Exception {
+        if (e instanceof ErrorResponse) {
+            throw e;
+        }
+        LOG.log(Level.ERROR, "Error inesperado al atender un pedido", e);
+        return error(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                ERROR_INTERNO,
+                "Ocurrió un error inesperado al procesar el pedido.",
+                List.of());
     }
 
     private static String describir(FieldError error) {

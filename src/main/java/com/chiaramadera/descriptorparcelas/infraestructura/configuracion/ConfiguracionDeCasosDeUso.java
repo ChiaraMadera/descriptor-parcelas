@@ -1,4 +1,4 @@
-package com.chiaramadera.descriptorparcelas.infraestructura.web;
+package com.chiaramadera.descriptorparcelas.infraestructura.configuracion;
 
 import com.chiaramadera.descriptorparcelas.aplicacion.AnalizarPlano;
 import com.chiaramadera.descriptorparcelas.aplicacion.ExportarDescripcion;
