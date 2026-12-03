@@ -15,13 +15,14 @@ import java.util.List;
 final class LectorParesDxf {
 
     private static final String MARCA_DXF_BINARIO = "AutoCAD Binary DXF";
+    private static final char MARCA_ORDEN_DE_BYTES = '\uFEFF';
     private static final String PRIMERA_VERSION_UTF8 = "AC1021";
     private static final Charset WINDOWS_1252 = Charset.forName("windows-1252");
 
     private LectorParesDxf() {}
 
     static List<ParDxf> leer(byte[] contenido) {
-        String comoUtf8 = new String(contenido, StandardCharsets.UTF_8);
+        String comoUtf8 = quitarMarcaDeOrdenDeBytes(new String(contenido, StandardCharsets.UTF_8));
         if (comoUtf8.startsWith(MARCA_DXF_BINARIO)) {
             throw new PlanoInvalidoException(
                     "El archivo es un DXF binario. Desde AutoCAD, guardalo como \"DXF ASCII\" e intentá de nuevo.");
@@ -31,6 +32,10 @@ final class LectorParesDxf {
             pares = separarEnPares(new String(contenido, WINDOWS_1252));
         }
         return pares;
+    }
+
+    private static String quitarMarcaDeOrdenDeBytes(String texto) {
+        return !texto.isEmpty() && texto.charAt(0) == MARCA_ORDEN_DE_BYTES ? texto.substring(1) : texto;
     }
 
     private static List<ParDxf> separarEnPares(String texto) {

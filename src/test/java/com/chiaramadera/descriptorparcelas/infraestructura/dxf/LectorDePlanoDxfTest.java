@@ -462,4 +462,14 @@ class LectorDePlanoDxfTest {
                 .isInstanceOf(PlanoInvalidoException.class)
                 .hasMessageContaining("LINE incompleta");
     }
+
+    @Test
+    void leeUnDxfUtf8ConMarcaDeOrdenDeBytes() {
+        String dxf = new String(DxfDePrueba.nuevo().linea(0, 0, 10, 0, "0").comoBytes(), StandardCharsets.UTF_8);
+        byte[] conBom = ("\uFEFF" + dxf).getBytes(StandardCharsets.UTF_8);
+
+        Dibujo dibujo = lector.leer(new ByteArrayInputStream(conBom));
+
+        assertThat(dibujo.segmentos()).containsExactly(new Segmento(new Punto(0, 0), new Punto(10, 0), "0"));
+    }
 }
