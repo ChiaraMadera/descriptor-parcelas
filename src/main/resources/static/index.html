@@ -19,6 +19,7 @@
         <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3Z"/><path d="M12 10v4.5m0 2.5v.01"/></symbol>
         <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5m0 3v.01"/></symbol>
         <symbol id="i-igual-anterior" viewBox="0 0 24 24"><path d="M5 4.5h14M12 8v11.5m0 0-4.5-4.5m4.5 4.5 4.5-4.5"/></symbol>
+        <symbol id="i-comentario" viewBox="0 0 24 24"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-7.5L7 20.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/></symbol>
       </svg>
 
       <header class="barra">
@@ -203,11 +204,39 @@
       </main>
 
       <footer class="pie">
-        <p>
+        <p class="pie-credito">
           <span class="pie-producto">Sura</span> · Hecho con
           <svg class="corazon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg><span class="visualmente-oculto">amor</span>
           por Chiara Madera
         </p>
+        <button type="button" class="boton boton-secundario boton-mini pie-comentarios" id="abrir-comentarios">
+          <svg class="icono" aria-hidden="true"><use href="#i-comentario"/></svg>
+          Enviar comentarios
+        </button>
       </footer>
+
+      <dialog class="celda dialogo" id="dialogo-comentarios" aria-labelledby="comentarios-titulo" closedby="any">
+        <h2 class="cuadro-titulo" id="comentarios-titulo">Enviar comentarios</h2>
+        <form id="formulario-comentarios" novalidate>
+          <div class="campo">
+            <label class="rotulo" for="comentario-texto">¿Qué mejorarías o qué problema encontraste?</label>
+            <textarea
+              id="comentario-texto"
+              name="mensaje"
+              rows="5"
+              required
+              aria-describedby="comentario-privacidad"
+              placeholder="Ej.: En planos con muchos lotes sería útil…"
+            ></textarea>
+            <p class="campo-ayuda" id="comentario-privacidad">Solo se envía este mensaje; no se adjunta ningún plano.</p>
+            <p class="campo-error" id="comentario-error">Error: Escribí un comentario antes de enviar.</p>
+          </div>
+          <p class="dialogo-estado" id="comentario-estado" role="status" hidden></p>
+          <div class="acciones">
+            <button type="button" class="boton boton-secundario" id="cerrar-comentarios">Cancelar</button>
+            <button type="submit" class="boton boton-principal" id="enviar-comentario">Enviar</button>
+          </div>
+        </form>
+      </dialog>
     </body>
 </html>

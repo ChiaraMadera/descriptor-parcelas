@@ -602,3 +602,92 @@ function ocultarError() {
 function preferirMovimiento() {
   return !matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+// ------------------------------------------------------------ Comentarios
+
+const FORMSPREE_URL = 'https://formspree.io/f/mjyrbola';
+
+const dialogoComentarios = $('dialogo-comentarios');
+const formularioComentarios = $('formulario-comentarios');
+const textoComentario = $('comentario-texto');
+const estadoComentario = $('comentario-estado');
+const botonCerrarComentarios = $('cerrar-comentarios');
+const botonEnviarComentario = $('enviar-comentario');
+
+function marcarErrorComentario(conError) {
+  if (conError) {
+    textoComentario.setAttribute('aria-invalid', 'true');
+    textoComentario.setAttribute('aria-describedby', 'comentario-privacidad comentario-error');
+  } else {
+    textoComentario.removeAttribute('aria-invalid');
+    textoComentario.setAttribute('aria-describedby', 'comentario-privacidad');
+  }
+}
+
+$('abrir-comentarios').addEventListener('click', () => {
+  marcarErrorComentario(false);
+  estadoComentario.hidden = true;
+  estadoComentario.textContent = '';
+  delete estadoComentario.dataset.tipo;
+  botonCerrarComentarios.textContent = 'Cancelar';
+  dialogoComentarios.showModal();
+  textoComentario.focus();
+});
+
+botonCerrarComentarios.addEventListener('click', () => {
+  dialogoComentarios.close();
+});
+
+// Respaldo de cierre al hacer clic fuera del cuadro para navegadores sin soporte de `closedby="any"`.
+dialogoComentarios.addEventListener('click', (evento) => {
+  if (evento.target !== dialogoComentarios) return;
+  const cuadro = dialogoComentarios.getBoundingClientRect();
+  const afuera =
+    evento.clientX < cuadro.left ||
+    evento.clientX > cuadro.right ||
+    evento.clientY < cuadro.top ||
+    evento.clientY > cuadro.bottom;
+  if (afuera) dialogoComentarios.close();
+});
+
+textoComentario.addEventListener('input', () => {
+  if (textoComentario.value.trim()) marcarErrorComentario(false);
+});
+
+formularioComentarios.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const mensaje = textoComentario.value.trim();
+  if (!mensaje) {
+    marcarErrorComentario(true);
+    textoComentario.focus();
+    return;
+  }
+  marcarErrorComentario(false);
+  estadoComentario.hidden = true;
+  botonEnviarComentario.disabled = true;
+  botonEnviarComentario.textContent = 'Enviando…';
+  try {
+    const respuesta = await fetch(FORMSPREE_URL, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ mensaje, origen: 'Sura' }),
+    });
+    if (!respuesta.ok) throw new Error('Error al enviar');
+    textoComentario.value = '';
+    estadoComentario.dataset.tipo = 'ok';
+    estadoComentario.textContent = '¡Gracias! Tu comentario ya llegó.';
+    estadoComentario.hidden = false;
+    botonCerrarComentarios.textContent = 'Cerrar';
+    botonCerrarComentarios.focus();
+  } catch {
+    estadoComentario.dataset.tipo = 'error';
+    estadoComentario.textContent = 'No se pudo enviar ahora. Revisá la conexión a internet e intentá de nuevo.';
+    estadoComentario.hidden = false;
+  } finally {
+    botonEnviarComentario.disabled = false;
+    botonEnviarComentario.textContent = 'Enviar';
+  }
+});
