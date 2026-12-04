@@ -1,213 +1,213 @@
 <!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sura · Descriptor de parcelas · Estudio De Angelis</title>
-  <meta name="description" content="Sura: descripción técnica de parcelas a partir del plano de AutoCAD.">
-  <meta name="color-scheme" content="light">
-  <link rel="preload" href="fuentes/public-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="estilos.css">
-  <script type="module" src="app.js"></script>
-</head>
-<body>
-  <svg class="iconos" aria-hidden="true" focusable="false">
-    <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
-    <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
-    <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
-    <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
-    <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3Z"/><path d="M12 10v4.5m0 2.5v.01"/></symbol>
-    <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5m0 3v.01"/></symbol>
-    <symbol id="i-igual-anterior" viewBox="0 0 24 24"><path d="M5 4.5h14M12 8v11.5m0 0-4.5-4.5m4.5 4.5 4.5-4.5"/></symbol>
-  </svg>
+    <html lang="es">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>SURA</title>
+      <meta name="description" content="Sura: descripción técnica de parcelas a partir del plano de AutoCAD.">
+      <meta name="color-scheme" content="light">
+      <link rel="preload" href="fuentes/public-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+      <link rel="stylesheet" href="estilos.css">
+      <script type="module" src="app.js"></script>
+    </head>
+    <body>
+      <svg class="iconos" aria-hidden="true" focusable="false">
+        <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+        <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V6A1.5 1.5 0 0 0 14 4.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+        <symbol id="i-listo" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/></symbol>
+        <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M12 4.5 21 19.5H3Z"/><path d="M12 10v4.5m0 2.5v.01"/></symbol>
+        <symbol id="i-error" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5m0 3v.01"/></symbol>
+        <symbol id="i-igual-anterior" viewBox="0 0 24 24"><path d="M5 4.5h14M12 8v11.5m0 0-4.5-4.5m4.5 4.5 4.5-4.5"/></symbol>
+      </svg>
 
-  <header class="barra">
-    <a class="logotipo" href="./" aria-label="Estudio De Angelis, Agrimensura. Volver al inicio">
-      <span class="marca" aria-hidden="true">
-        <img class="tierra" src="imagenes/tierra.webp" alt="" width="240" height="120">
-        <svg class="estacion" viewBox="0 0 64 64" focusable="false">
-          <path d="M14 54 30 6M14 54 50 20M14 54 60 44"/>
-          <circle cx="14" cy="54" r="5"/>
-        </svg>
-      </span>
-      <span class="logotipo-texto">
-        <span class="logotipo-estudio">Estudio</span>
-        <span class="logotipo-nombre">De Angelis</span>
-        <span class="logotipo-rubro">Agrimensura</span>
-      </span>
-    </a>
-    <div class="barra-acciones">
-      <p class="barra-archivo" id="archivo-actual" hidden></p>
-      <button type="button" class="boton boton-claro" id="subir-otro" hidden>
-        <svg class="icono" aria-hidden="true"><use href="#i-subir"/></svg>
-        Subir otro plano
-      </button>
-    </div>
-    <h1 class="barra-producto">Sura</h1>
-  </header>
+      <header class="barra">
+        <a class="logotipo" href="./" aria-label="Estudio De Angelis, Agrimensura. Volver al inicio">
+          <span class="marca" aria-hidden="true">
+            <img class="tierra" src="imagenes/tierra.webp" alt="" width="240" height="120">
+            <svg class="estacion" viewBox="0 0 64 64" focusable="false">
+              <path d="M14 54 30 6M14 54 50 20M14 54 60 44"/>
+              <circle cx="14" cy="54" r="5"/>
+            </svg>
+          </span>
+          <span class="logotipo-texto">
+            <span class="logotipo-estudio">Estudio</span>
+            <span class="logotipo-nombre">De Angelis</span>
+            <span class="logotipo-rubro">Agrimensura</span>
+          </span>
+        </a>
+        <div class="barra-acciones">
+          <p class="barra-archivo" id="archivo-actual" hidden></p>
+          <button type="button" class="boton boton-claro" id="subir-otro" hidden>
+            <svg class="icono" aria-hidden="true"><use href="#i-subir"/></svg>
+            Subir otro plano
+          </button>
+        </div>
+        <h1 class="barra-producto">Sura</h1>
+      </header>
 
-  <main id="principal">
-    <div class="alerta alerta-error" id="error" role="alert" hidden>
-      <svg class="icono" aria-hidden="true"><use href="#i-error"/></svg>
-      <p id="error-texto"></p>
-    </div>
+      <main id="principal">
+        <div class="alerta alerta-error" id="error" role="alert" hidden>
+          <svg class="icono" aria-hidden="true"><use href="#i-error"/></svg>
+          <p id="error-texto"></p>
+        </div>
 
-    <section class="carga" id="carga" aria-labelledby="carga-titulo">
-      <div class="celda carga-celda" id="zona-carga">
-        <h2 class="cuadro-titulo" id="carga-titulo">Plano de mensura</h2>
-        <p class="carga-explicacion">Subí el plano de AutoCAD, en DWG o en DXF. El sistema busca el polígono de la parcela y calcula medidas, rumbos, ángulos y superficie.</p>
-        <label class="boton boton-principal carga-boton" for="archivo">
-          <svg class="icono" aria-hidden="true"><use href="#i-subir"/></svg>
-          Elegir plano
-        </label>
-        <input class="visualmente-oculto" type="file" id="archivo" name="archivo" accept=".dwg,.dxf">
-        <p class="carga-ayuda">También podés arrastrarlo y soltarlo acá.</p>
-        <p class="carga-leyendo" id="leyendo" role="status" hidden>
-          <progress class="girador" aria-label="Leyendo el plano"></progress>
-          Leyendo el plano…
-        </p>
-      </div>
-    </section>
-
-    <div class="ficha" id="ficha" hidden>
-      <div class="columna-plano">
-        <section class="celda" aria-labelledby="plano-titulo">
-          <h2 class="cuadro-titulo" id="plano-titulo" tabindex="-1">Parcela detectada</h2>
-          <fieldset class="candidatos" id="candidatos" hidden>
-            <legend class="rotulo">Polígonos encontrados en el plano</legend>
-            <div class="candidatos-lista" id="candidatos-lista"></div>
-          </fieldset>
-          <figure class="dibujo">
-            <svg id="dibujo" role="img" aria-labelledby="dibujo-descripcion"></svg>
-            <figcaption id="dibujo-descripcion" class="dibujo-pie"></figcaption>
-          </figure>
-        </section>
-
-        <section class="celda superficies" aria-labelledby="superficies-titulo">
-          <h2 class="cuadro-titulo" id="superficies-titulo">Cuadro de superficies</h2>
-          <dl class="superficies-datos">
-            <div>
-              <dt class="rotulo">Calculada</dt>
-              <dd class="dato-grande" id="sup-calculada"></dd>
-              <dd class="dato-chico" id="sup-calculada-m2"></dd>
-            </div>
-            <div>
-              <dt class="rotulo">Escrita en el plano</dt>
-              <dd class="dato-grande" id="sup-declarada"></dd>
-              <dd class="dato-chico" id="sup-diferencia"></dd>
-            </div>
-          </dl>
-          <p class="sello" id="sello" hidden></p>
-        </section>
-      </div>
-
-      <form class="columna-datos" id="formulario" novalidate aria-label="Datos de la descripción">
-        <section class="celda" aria-labelledby="inmueble-titulo">
-          <h2 class="cuadro-titulo" id="inmueble-titulo">Datos del inmueble</h2>
-          <div class="campos">
-            <div class="campo">
-              <label class="rotulo" for="departamento">Departamento <abbr title="obligatorio">*</abbr></label>
-              <input id="departamento" name="departamento" required autocomplete="off" spellcheck="false" data-error="departamento-error">
-              <p class="campo-error" id="departamento-error">Error: Falta el departamento.</p>
-            </div>
-            <div class="campo">
-              <label class="rotulo" for="pedania">Pedanía <abbr title="obligatorio">*</abbr></label>
-              <input id="pedania" name="pedania" required autocomplete="off" spellcheck="false" data-error="pedania-error">
-              <p class="campo-error" id="pedania-error">Error: Falta la pedanía.</p>
-            </div>
-            <div class="campo">
-              <label class="rotulo" for="lugar">Lugar <span class="opcional">(opcional)</span></label>
-              <input id="lugar" name="lugar" autocomplete="off" spellcheck="false">
-            </div>
-            <div class="campo">
-              <label class="rotulo" for="designacion">Designación <abbr title="obligatorio">*</abbr></label>
-              <input id="designacion" name="designacion" required autocomplete="off" spellcheck="false" aria-describedby="designacion-ayuda" data-error="designacion-error">
-              <p class="campo-ayuda" id="designacion-ayuda">Como va en el texto: LOTE 9999-0001.</p>
-              <p class="campo-error" id="designacion-error">Error: Falta la designación.</p>
-            </div>
-          </div>
-          <p class="campo-ayuda">Departamento, pedanía y lugar se escriben en mayúsculas, como en las descripciones del Estudio.</p>
-        </section>
-
-        <section class="celda" aria-labelledby="lados-titulo">
-          <div class="cuadro-cabecera">
-            <h2 class="cuadro-titulo" id="lados-titulo">Cuadro de lados</h2>
-            <div class="campo campo-en-linea">
-              <label class="rotulo" for="vertice-inicial">Empezar desde el vértice</label>
-              <select id="vertice-inicial" name="verticeInicial"></select>
-            </div>
-          </div>
-
-          <div class="avisos" id="avisos" hidden>
-            <svg class="icono" aria-hidden="true"><use href="#i-aviso"/></svg>
-            <ul id="avisos-lista"></ul>
-          </div>
-
-          <p class="campo-ayuda ayuda-lados">
-            Con <svg class="icono icono-en-texto" aria-hidden="true"><use href="#i-igual-anterior"/></svg>
-            copiás en un lado el mismo lindero del lado de arriba.
-          </p>
-
-          <div class="tabla-envoltura" role="region" aria-label="Tabla de lados" tabindex="0">
-            <table class="tabla-lados">
-              <thead>
-                <tr>
-                  <th scope="col">Lado</th>
-                  <th scope="col" class="numero">Medida</th>
-                  <th scope="col">Rumbo</th>
-                  <th scope="col" class="numero">Ángulo</th>
-                  <th scope="col" class="lindero-cabecera">Lindero</th>
-                </tr>
-              </thead>
-              <tbody id="lados"></tbody>
-            </table>
-          </div>
-        </section>
-
-        <section class="celda" aria-labelledby="opciones-titulo">
-          <h2 class="cuadro-titulo" id="opciones-titulo">Redacción</h2>
-          <div class="opciones">
-            <label class="opcion"><input type="checkbox" id="rumbo-en-todos" name="rumboEnTodosLosLados" checked> Rumbo en todos los lados</label>
-            <label class="opcion"><input type="checkbox" id="agrupar" name="agruparLinderos" checked> Agrupar linderos iguales de lados seguidos</label>
-          </div>
-          <div class="acciones">
-            <button type="submit" class="boton boton-principal" id="generar">Generar descripción</button>
-          </div>
-        </section>
-
-        <section class="celda resultado" id="resultado" aria-labelledby="resultado-titulo" hidden>
-          <div class="cuadro-cabecera">
-            <h2 class="cuadro-titulo" id="resultado-titulo">Descripción</h2>
-            <p class="desactualizado" id="desactualizado" role="status" hidden>
-              <svg class="icono" aria-hidden="true"><use href="#i-aviso"/></svg>
-              Cambiaste datos: volvé a generar.
+        <section class="carga" id="carga" aria-labelledby="carga-titulo">
+          <div class="celda carga-celda" id="zona-carga">
+            <h2 class="cuadro-titulo" id="carga-titulo">Plano de mensura</h2>
+            <p class="carga-explicacion">Subí el plano de AutoCAD, en DWG o en DXF. El sistema busca el polígono de la parcela y calcula medidas, rumbos, ángulos y superficie.</p>
+            <label class="boton boton-principal carga-boton" for="archivo">
+              <svg class="icono" aria-hidden="true"><use href="#i-subir"/></svg>
+              Elegir plano
+            </label>
+            <input class="visualmente-oculto" type="file" id="archivo" name="archivo" accept=".dwg,.dxf">
+            <p class="carga-ayuda">También podés arrastrarlo y soltarlo acá.</p>
+            <p class="carga-leyendo" id="leyendo" role="status" hidden>
+              <progress class="girador" aria-label="Leyendo el plano"></progress>
+              Leyendo el plano…
             </p>
           </div>
-          <p class="texto-descripcion" id="texto" tabindex="-1"></p>
-          <div class="acciones">
-            <span class="copiar">
-              <button type="button" class="boton boton-secundario" id="copiar">
-                <svg class="icono" aria-hidden="true"><use href="#i-copiar"/></svg>
-                Copiar texto
-              </button>
-              <span class="copiar-aviso" id="copiar-aviso" role="status"></span>
-            </span>
-            <button type="button" class="boton boton-principal" id="descargar">
-              <svg class="icono" aria-hidden="true"><use href="#i-bajar"/></svg>
-              Descargar Word
-            </button>
-          </div>
         </section>
-      </form>
-    </div>
-  </main>
 
-  <footer class="pie">
-    <p>
-      <span class="pie-producto">Sura</span> · Hecho con
-      <svg class="corazon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg><span class="visualmente-oculto">amor</span>
-      por Chiara Madera
-    </p>
-  </footer>
-</body>
+        <div class="ficha" id="ficha" hidden>
+          <div class="columna-plano">
+            <section class="celda" aria-labelledby="plano-titulo">
+              <h2 class="cuadro-titulo" id="plano-titulo" tabindex="-1">Parcela detectada</h2>
+              <fieldset class="candidatos" id="candidatos" hidden>
+                <legend class="rotulo">Polígonos encontrados en el plano</legend>
+                <div class="candidatos-lista" id="candidatos-lista"></div>
+              </fieldset>
+              <figure class="dibujo">
+                <svg id="dibujo" role="img" aria-labelledby="dibujo-descripcion"></svg>
+                <figcaption id="dibujo-descripcion" class="dibujo-pie"></figcaption>
+              </figure>
+            </section>
+
+            <section class="celda superficies" aria-labelledby="superficies-titulo">
+              <h2 class="cuadro-titulo" id="superficies-titulo">Cuadro de superficies</h2>
+              <dl class="superficies-datos">
+                <div>
+                  <dt class="rotulo">Calculada</dt>
+                  <dd class="dato-grande" id="sup-calculada"></dd>
+                  <dd class="dato-chico" id="sup-calculada-m2"></dd>
+                </div>
+                <div>
+                  <dt class="rotulo">Escrita en el plano</dt>
+                  <dd class="dato-grande" id="sup-declarada"></dd>
+                  <dd class="dato-chico" id="sup-diferencia"></dd>
+                </div>
+              </dl>
+              <p class="sello" id="sello" hidden></p>
+            </section>
+          </div>
+
+          <form class="columna-datos" id="formulario" novalidate aria-label="Datos de la descripción">
+            <section class="celda" aria-labelledby="inmueble-titulo">
+              <h2 class="cuadro-titulo" id="inmueble-titulo">Datos del inmueble</h2>
+              <div class="campos">
+                <div class="campo">
+                  <label class="rotulo" for="departamento">Departamento <abbr title="obligatorio">*</abbr></label>
+                  <input id="departamento" name="departamento" required autocomplete="off" spellcheck="false" data-error="departamento-error">
+                  <p class="campo-error" id="departamento-error">Error: Falta el departamento.</p>
+                </div>
+                <div class="campo">
+                  <label class="rotulo" for="pedania">Pedanía <abbr title="obligatorio">*</abbr></label>
+                  <input id="pedania" name="pedania" required autocomplete="off" spellcheck="false" data-error="pedania-error">
+                  <p class="campo-error" id="pedania-error">Error: Falta la pedanía.</p>
+                </div>
+                <div class="campo">
+                  <label class="rotulo" for="lugar">Lugar <span class="opcional">(opcional)</span></label>
+                  <input id="lugar" name="lugar" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="campo">
+                  <label class="rotulo" for="designacion">Designación <abbr title="obligatorio">*</abbr></label>
+                  <input id="designacion" name="designacion" required autocomplete="off" spellcheck="false" aria-describedby="designacion-ayuda" data-error="designacion-error">
+                  <p class="campo-ayuda" id="designacion-ayuda">Como va en el texto: LOTE 9999-0001.</p>
+                  <p class="campo-error" id="designacion-error">Error: Falta la designación.</p>
+                </div>
+              </div>
+              <p class="campo-ayuda">Departamento, pedanía y lugar se escriben en mayúsculas, como en las descripciones del Estudio.</p>
+            </section>
+
+            <section class="celda" aria-labelledby="lados-titulo">
+              <div class="cuadro-cabecera">
+                <h2 class="cuadro-titulo" id="lados-titulo">Cuadro de lados</h2>
+                <div class="campo campo-en-linea">
+                  <label class="rotulo" for="vertice-inicial">Empezar desde el vértice</label>
+                  <select id="vertice-inicial" name="verticeInicial"></select>
+                </div>
+              </div>
+
+              <div class="avisos" id="avisos" hidden>
+                <svg class="icono" aria-hidden="true"><use href="#i-aviso"/></svg>
+                <ul id="avisos-lista"></ul>
+              </div>
+
+              <p class="campo-ayuda ayuda-lados">
+                Con <svg class="icono icono-en-texto" aria-hidden="true"><use href="#i-igual-anterior"/></svg>
+                copiás en un lado el mismo lindero del lado de arriba.
+              </p>
+
+              <div class="tabla-envoltura" role="region" aria-label="Tabla de lados" tabindex="0">
+                <table class="tabla-lados">
+                  <thead>
+                    <tr>
+                      <th scope="col">Lado</th>
+                      <th scope="col" class="numero">Medida</th>
+                      <th scope="col">Rumbo</th>
+                      <th scope="col" class="numero">Ángulo</th>
+                      <th scope="col" class="lindero-cabecera">Lindero</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lados"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="celda" aria-labelledby="opciones-titulo">
+              <h2 class="cuadro-titulo" id="opciones-titulo">Redacción</h2>
+              <div class="opciones">
+                <label class="opcion"><input type="checkbox" id="rumbo-en-todos" name="rumboEnTodosLosLados" checked> Rumbo en todos los lados</label>
+                <label class="opcion"><input type="checkbox" id="agrupar" name="agruparLinderos" checked> Agrupar linderos iguales de lados seguidos</label>
+              </div>
+              <div class="acciones">
+                <button type="submit" class="boton boton-principal" id="generar">Generar descripción</button>
+              </div>
+            </section>
+
+            <section class="celda resultado" id="resultado" aria-labelledby="resultado-titulo" hidden>
+              <div class="cuadro-cabecera">
+                <h2 class="cuadro-titulo" id="resultado-titulo">Descripción</h2>
+                <p class="desactualizado" id="desactualizado" role="status" hidden>
+                  <svg class="icono" aria-hidden="true"><use href="#i-aviso"/></svg>
+                  Cambiaste datos: volvé a generar.
+                </p>
+              </div>
+              <p class="texto-descripcion" id="texto" tabindex="-1"></p>
+              <div class="acciones">
+                <span class="copiar">
+                  <button type="button" class="boton boton-secundario" id="copiar">
+                    <svg class="icono" aria-hidden="true"><use href="#i-copiar"/></svg>
+                    Copiar texto
+                  </button>
+                  <span class="copiar-aviso" id="copiar-aviso" role="status"></span>
+                </span>
+                <button type="button" class="boton boton-principal" id="descargar">
+                  <svg class="icono" aria-hidden="true"><use href="#i-bajar"/></svg>
+                  Descargar Word
+                </button>
+              </div>
+            </section>
+          </form>
+        </div>
+      </main>
+
+      <footer class="pie">
+        <p>
+          <span class="pie-producto">Sura</span> · Hecho con
+          <svg class="corazon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.8 4.5 7.2 4.5c2 0 3.6 1.1 4.8 2.8 1.2-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.3 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg><span class="visualmente-oculto">amor</span>
+          por Chiara Madera
+        </p>
+      </footer>
+    </body>
 </html>
