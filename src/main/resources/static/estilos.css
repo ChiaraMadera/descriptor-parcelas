@@ -453,6 +453,8 @@ main {
 .columna-plano {
   position: sticky;
   inset-block-start: var(--e-5);
+  max-block-size: calc(100dvh - var(--e-6));
+  overflow-y: auto;
 }
 
 /* --------------------------------------------------------------- Carga */
@@ -633,7 +635,7 @@ progress.girador::-moz-progress-bar {
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 1;
-  max-block-size: 32rem;
+  max-block-size: min(28rem, 48dvh);
   background:
     linear-gradient(var(--celda-2) 1px, transparent 1px) 0 0 / 2rem 2rem,
     linear-gradient(90deg, var(--celda-2) 1px, transparent 1px) 0 0 / 2rem 2rem,
@@ -852,7 +854,8 @@ select:hover {
   border-color: var(--texto-2);
 }
 
-input:user-invalid {
+input:user-invalid,
+input[aria-invalid="true"] {
   border-color: var(--error-borde);
   background: var(--error-fondo);
 }
@@ -864,11 +867,8 @@ input:user-invalid {
   font-weight: 600;
 }
 
-.campo-error::before {
-  content: "Error: ";
-}
-
-input:user-invalid ~ .campo-error {
+input:user-invalid ~ .campo-error,
+input[aria-invalid="true"] ~ .campo-error {
   display: block;
 }
 
@@ -1023,6 +1023,7 @@ input:user-invalid ~ .campo-error {
   display: flex;
   align-items: center;
   gap: var(--e-3);
+  min-block-size: 2.75rem;
   inline-size: fit-content;
   cursor: pointer;
 }
@@ -1050,8 +1051,7 @@ input:user-invalid ~ .campo-error {
   border: 1px solid var(--hilo);
   font-size: var(--t-base);
   line-height: 1.7;
-  text-align: justify;
-  hyphens: auto;
+  text-align: start;
   max-inline-size: 75ch;
 }
 
@@ -1110,6 +1110,8 @@ input:user-invalid ~ .campo-error {
 
   .columna-plano {
     position: static;
+    max-block-size: none;
+    overflow-y: visible;
   }
 
   .barra {
@@ -1175,10 +1177,6 @@ input:user-invalid ~ .campo-error {
 @media (width < 40rem) {
   .campos {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .texto-descripcion {
-    text-align: start;
   }
 
   /* En el celular, SURA y el logotipo entran juntos en la primera fila */
