@@ -24,7 +24,7 @@ En agrimensura, cada plano de una parcela se acompaña de una descripción que l
 
 Se instala sin permisos de administrador y sin instalar Java aparte ([ADR-0009](docs/adr/0009-paquete-zip-con-java-firmado.md)).
 
-1. Descargar `SURA-<versión>.zip` desde [Releases](https://github.com/ChiaraMadera/descriptor-parcelas/releases).
+1. Descargar `SURA-<versión>.zip` desde [Releases](https://github.com/ChiaraMadera/sura/releases).
 2. Clic derecho en el `.zip` → *Extraer todo*.
 3. Ejecutar **`Instalar SURA.cmd`** (instala en `%LOCALAPPDATA%\SURA` y crea los accesos directos en el escritorio y el menú Inicio).
 4. *(Opcional, solo para DWG)* Instalar [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (gratuito). Sin él, Sura lee planos DXF.
@@ -44,8 +44,8 @@ Se instala sin permisos de administrador y sin instalar Java aparte ([ADR-0009](
 ### Arranque rápido
 
 ```bash
-git clone https://github.com/ChiaraMadera/descriptor-parcelas.git
-cd descriptor-parcelas
+git clone https://github.com/ChiaraMadera/sura.git
+cd sura
 ./mvnw spring-boot:run
 ```
 
@@ -87,7 +87,7 @@ GitHub Actions ejecuta el workflow `Instalador`, arma el `.zip` para Windows y l
 - **Documentación completa:** [`docs/`](docs/README.md) (visión, requerimientos, historias de usuario, arquitectura, reglas de negocio, ADRs, convenciones y plan de pruebas).
 
 ```text
-descriptor-parcelas/
+sura/
 ├── docs/                   Documentación y ADRs
 ├── instalador/             Scripts y recursos del paquete para Windows
 ├── src/
