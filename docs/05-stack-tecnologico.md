@@ -8,6 +8,7 @@
 | Framework | Spring Boot (Spring Web MVC, Validation) | 4.2 |
 | Build | Maven (con Maven Wrapper) | — |
 | Lectura de DXF | Parser propio | — |
+| Conversión DWG → DXF | ODA File Converter (externo, opcional) | — |
 | Lectura de PDF (v2) | Apache PDFBox | 3.x |
 | Exportación Word | Apache POI (`poi-ooxml`) | 5.x |
 | Tests | JUnit Jupiter, AssertJ, MockMvc (incluidos en los starters de test) | — |
@@ -17,89 +18,66 @@
 | Nulos | JSpecify (incluido con Spring) | — |
 | Frontend | HTML, CSS y JavaScript sin frameworks | — |
 | Persistencia | Ninguna | — |
-| Empaquetado | `jpackage` (incluido en el JDK) | — |
-| Control de versiones e integración continua | Git, GitHub, GitHub Actions | — |
+| Empaquetado (Windows) | Paquete `.zip` con JRE firmado de Eclipse Temurin | — |
+| Control de versiones y CI/CD | Git, GitHub, GitHub Actions | — |
 
 ## Justificación
 
 ### Java 21 + Spring Boot
 
-- **Por qué:** es el stack principal de la desarrolladora (orientación backend), y Java 21 es versión LTS, con soporte a largo plazo. Los `record` simplifican el modelo de dominio inmutable (`Parcela`, `Lado`, `Angulo`).
-- **Spring Boot** resuelve el servidor web, la carga de archivos (multipart), la validación de datos y los tests de API con muy poca configuración, y sirve también el frontend estático desde el mismo proceso.
-- **Alternativas descartadas:** Python (tiene ezdxf, una muy buena librería de DXF, pero no es el stack del proyecto ni del portfolio); una aplicación de escritorio con JavaFX (más difícil de mantener y de mostrar en un portfolio que una aplicación web local).
+- **Por qué:** Java 21 es una versión LTS con soporte a largo plazo, tipado estático fuerte y un ecosistema maduro para aplicaciones de negocio con cálculos precisos. Los `record` permiten modelar el dominio geométrico (`Parcela`, `Lado`, `Angulo`) de forma inmutable y concisa, reduciendo errores de estado.
+- **Spring Boot** resuelve con mínima configuración el servidor HTTP embebido, la carga de archivos (`multipart`), la validación de entrada y los tests de integración de la API, además de servir el frontend estático desde el mismo proceso. Esto simplifica el despliegue a un único ejecutable local.
+- **Alternativas descartadas:**
+  - *Python (`ezdxf`):* ofrece una buena librería para DXF, pero implica empaquetar un intérprete y dependencias nativas en Windows con menor seguridad de tipos en tiempo de compilación para las reglas geométricas.
+  - *JavaFX (escritorio nativo):* mayor acoplamiento entre interfaz y lógica, distribución más pesada y menor flexibilidad frente a una interfaz web local estándar.
 
 ### Maven
 
-- **Por qué:** es el estándar de Spring Initializr y el más usado en ofertas laborales Java. El wrapper (`mvnw`) evita instalar Maven.
-- **Alternativa:** Gradle, más flexible pero innecesario para un proyecto de este tamaño.
+- **Por qué:** build declarativo, reproducible y basado en convención sobre configuración, con integración directa con Spring Boot y GitHub Actions. El Maven Wrapper (`mvnw`) garantiza la misma versión de Maven en cualquier máquina sin instalación previa.
+- **Alternativa:** Gradle ofrece mayor flexibilidad en scripts de build, pero añade complejidad innecesaria para un proyecto de un solo módulo.
 
-### Parser DXF propio
+### Parser DXF propio y soporte DWG
 
-- **Por qué:** el DXF ASCII es un formato de texto documentado por Autodesk (pares código/valor). El sistema solo necesita 5 tipos de entidad (`LINE`, `LWPOLYLINE`, `TEXT`, `MTEXT`, `INSERT`), así que un lector propio es chico, sin dependencias y totalmente testeable.
-- **Alternativas descartadas:** Kabeja (librería Java sin mantenimiento desde hace años); ODA SDK (pago); convertir con herramientas externas (agrega una instalación más en la oficina).
-- Ver [ADR-0002](adr/0002-parser-dxf-propio.md).
-
-### DXF como formato principal (no DWG)
-
-- **Por qué:** el DWG es binario y cerrado; leerlo en Java requiere librerías pagas. AutoCAD exporta a DXF desde *Guardar como*. Ver [ADR-0001](adr/0001-dxf-como-formato-principal.md).
+- **Por qué (DXF):** el formato DXF ASCII está documentado por Autodesk como pares código/valor. El sistema solo requiere 5 tipos de entidad (`LINE`, `LWPOLYLINE`, `TEXT`, `MTEXT`, `INSERT`), por lo que un parser propio es compacto, sin dependencias externas y completamente testeable. Ver [ADR-0001](adr/0001-dxf-como-formato-principal.md) y [ADR-0002](adr/0002-parser-dxf-propio.md).
+- **Por qué (DWG):** el formato DWG es binario y propietario; leerlo directamente en Java requiere licencias comerciales. Para aceptarlo sin fricción se delega la conversión DWG → DXF al ODA File Converter gratuito instalado en el equipo. Ver [ADR-0007](adr/0007-dwg-con-oda-file-converter.md).
+- **Alternativas descartadas:** Kabeja (sin mantenimiento desde hace años) y ODA SDK (licencia paga).
 
 ### Apache PDFBox (v2)
 
-- **Por qué:** librería de Apache, madura y mantenida. Permite extraer textos con su posición y rotación, y también las líneas del dibujo de un PDF vectorial.
-- **Alternativa:** iText (licencia AGPL o comercial, inconveniente para el proyecto).
+- **Por qué:** librería de Apache, madura y mantenida. Permite extraer textos con posición y rotación, además de las líneas vectoriales de un PDF.
+- **Alternativa:** iText (licencia AGPL o comercial, incompatible con el proyecto).
 
 ### Apache POI
 
-- **Por qué:** el estándar en Java para generar `.docx`. La oficina trabaja con Word.
-- **Alternativa:** docx4j (más pesada para un documento de pocos párrafos).
+- **Por qué:** es el estándar en Java para generar documentos `.docx`, el formato en el que trabaja la oficina.
+- **Alternativa:** `docx4j` (más pesada para un documento estructurado de pocos párrafos).
 
-### JUnit, AssertJ, MockMvc, JaCoCo
+### JUnit, AssertJ, MockMvc y JaCoCo
 
-- **Por qué:** vienen con Spring Boot. AssertJ hace los tests más legibles. MockMvc prueba la API sin levantar un servidor. JaCoCo mide la cobertura exigida en RNF-12.
+- **Por qué:** se integran de forma nativa con Spring Boot. AssertJ mejora la legibilidad de las aserciones; MockMvc prueba la capa HTTP sin levantar un servidor real; JaCoCo verifica automáticamente el umbral de cobertura exigido (RNF-12).
 
 ### Frontend sin frameworks
 
-- **Por qué:** la demo es una sola pantalla. HTML, CSS y JavaScript servidos por Spring Boot evitan un segundo proyecto, un build de Node y dependencias de CDN (el sistema debe funcionar sin internet, RNF-07). La vista previa del polígono se dibuja con SVG.
-- **Cuándo cambiar:** si la tabla editable crece en complejidad (v1/v2), se evalúa migrar a React.
+- **Por qué:** la interfaz es una sola pantalla. HTML, CSS y JavaScript estándar servidos por Spring Boot evitan mantener un segundo proyecto, un pipeline de Node/bundlers y dependencias externas de CDN (requisito de funcionamiento sin internet, RNF-07). La vista previa del polígono se renderiza con SVG nativo.
+- **Cuándo cambiar:** si la edición interactiva crece en complejidad en futuras versiones, se evaluará introducir un framework de componentes.
 
 ### Sin base de datos
 
-- **Por qué:** la oficina no necesita historial; descarga el Word. Procesar en memoria cumple la privacidad de los planos (RNF-06). Ver [ADR-0003](adr/0003-sin-base-de-datos.md).
+- **Por qué:** la oficina no requiere historial de operaciones; el resultado final es el archivo Word descargado. Procesar todo en memoria simplifica la operación y garantiza que los planos no queden almacenados (RNF-06). Ver [ADR-0003](adr/0003-sin-base-de-datos.md).
 
-### Aplicación local + jpackage
+### Aplicación local y paquete `.zip` con JRE firmado
 
-- **Por qué:** los planos no salen de la oficina, funciona sin internet y `jpackage` genera un instalador de Windows que incluye Java. Ver [ADR-0004](adr/0004-aplicacion-local.md).
-- **Para el portfolio:** se puede publicar una demo en un hosting gratuito usando solo planos de ejemplo anonimizados.
+- **Por qué:** ejecutar localmente asegura que los planos no salgan de la oficina y permite operar sin conexión (ver [ADR-0004](adr/0004-aplicacion-local.md)). El instalador se distribuye como un `.zip` con el JRE firmado de Eclipse Temurin y scripts de instalación en `%LOCALAPPDATA%`, evitando permisos de administrador y los falsos positivos de antivirus que generaba el `.msi` de `jpackage`. Ver [ADR-0009](adr/0009-paquete-zip-con-java-firmado.md).
 
 ### ArchUnit
 
-- **Por qué:** convierte las reglas de la arquitectura hexagonal ([ADR-0006](adr/0006-arquitectura-hexagonal.md)) en tests. Si el dominio llega a importar Spring o un adaptador, el build falla. Sin esto, las reglas de arquitectura se rompen de a poco sin que nadie lo note.
+- **Por qué:** convierte las reglas de la arquitectura hexagonal ([ADR-0006](adr/0006-arquitectura-hexagonal.md)) en tests automatizados. Si el dominio importa Spring o un adaptador, el build falla de inmediato en lugar de degradarse con el tiempo.
 
 ### Spotless y JSpecify
 
-- **Spotless** aplica un formato único (palantir-java-format: 4 espacios, 120 columnas) y hace fallar el build si el código no está formateado. Evita discusiones de estilo y diferencias de formato en los Pull Requests.
-- **JSpecify** marca qué valores pueden ser nulos (`@Nullable`) dentro de paquetes `@NullMarked`. Es el estándar que adoptó Spring y lo entienden IntelliJ y las herramientas de análisis.
+- **Spotless** aplica un formato único (`palantir-java-format`) y falla el build ante desvíos, eliminando ruido de estilo en las revisiones.
+- **JSpecify** explicita contratos de nulabilidad (`@Nullable` en paquetes `@NullMarked`), adoptado por Spring y reconocido por el IDE y las herramientas de análisis estático.
 
 ### Git, GitHub y GitHub Actions
 
-- **Por qué:** control de versiones, repositorio público para el portfolio y ejecución automática de los tests en cada push.
-
-## Dependencias a agregar al `pom.xml`
-
-El proyecto generado ya incluye `spring-boot-starter-webmvc`, `spring-boot-starter-validation`, `spring-boot-devtools` y los starters de test. Falta:
-
-```xml
-<!-- Demo: exportación a Word -->
-<dependency>
-    <groupId>org.apache.poi</groupId>
-    <artifactId>poi-ooxml</artifactId>
-    <version><!-- última 5.x estable en Maven Central --></version>
-</dependency>
-
-<!-- v2: lectura de PDF -->
-<dependency>
-    <groupId>org.apache.pdfbox</groupId>
-    <artifactId>pdfbox</artifactId>
-    <version><!-- última 3.x estable en Maven Central --></version>
-</dependency>
-```
+- **Por qué:** control de versiones, trazabilidad de cambios y ejecución automática de tests, verificación de arquitectura/cobertura y armado del paquete de Windows en cada release.
