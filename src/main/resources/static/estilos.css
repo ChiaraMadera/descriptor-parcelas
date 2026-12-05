@@ -894,8 +894,55 @@ textarea {
 
 #departamento,
 #pedania,
-#lugar {
+#lugar,
+#municipalidad,
+#manzana-oficial {
   text-transform: uppercase;
+}
+
+.tipo-lote {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--hilo-fuerte);
+  border-radius: var(--radio);
+  background: var(--celda);
+}
+
+.tipo-lote-opcion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.4rem;
+  padding: var(--e-1) var(--e-4);
+  font-size: var(--t-chico);
+  font-weight: 600;
+  color: var(--texto-2);
+  cursor: pointer;
+  transition:
+    background-color var(--transicion),
+    color var(--transicion);
+}
+
+.tipo-lote-opcion + .tipo-lote-opcion {
+  border-inline-start: 1px solid var(--hilo);
+}
+
+.tipo-lote-opcion:hover {
+  background: var(--celda-2);
+  color: var(--texto);
+}
+
+.tipo-lote-opcion:has(input:checked) {
+  background: var(--accion);
+  color: #fff;
+}
+
+.tipo-lote-opcion:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
 }
 
 input:not([type="checkbox"], [type="radio"], [type="file"]):hover,

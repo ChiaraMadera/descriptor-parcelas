@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.chiaramadera.descriptorparcelas.aplicacion.ParcelaEditada;
 import com.chiaramadera.descriptorparcelas.dominio.descripcion.OpcionesDescripcion;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.TipoLote;
 import com.chiaramadera.descriptorparcelas.dominio.modelo.Vertice;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -42,5 +44,29 @@ class ConversionesDtoTest {
 
         assertThat(editada.linderos()).containsExactly("Camino", "Ruta", "Parcela 7");
         assertThat(editada.verticeInicial()).isEqualTo("B");
+    }
+
+    @Test
+    void convierteUnEncabezadoUrbanoYAsumeRuralSiNoVieneTipoLote() {
+        EncabezadoDto urbanoDto = new EncabezadoDto(
+                TipoLote.URBANO,
+                "TERCERO ARRIBA",
+                "PUNTA DEL AGUA",
+                null,
+                "HERNANDO",
+                "DORREGO s/n",
+                "106",
+                "LOTE 102");
+        EncabezadoDto sinTipoDto = new EncabezadoDto(null, "CORDOBA", "TEST", "PARAJE", null, null, null, "LOTE 1");
+
+        DatosEncabezado urbano = urbanoDto.aDatos();
+        DatosEncabezado sinTipo = sinTipoDto.aDatos();
+
+        assertThat(urbano.esUrbano()).isTrue();
+        assertThat(urbano.municipalidad()).isEqualTo("HERNANDO");
+        assertThat(urbano.calle()).isEqualTo("DORREGO s/n");
+        assertThat(urbano.manzanaOficial()).isEqualTo("106");
+        assertThat(sinTipo.esUrbano()).isFalse();
+        assertThat(sinTipo.lugar()).isEqualTo("PARAJE");
     }
 }
