@@ -274,6 +274,58 @@ class DetectorDeParcelasTest {
         assertThatThrownBy(() -> new DetectorDeParcelas(Double.NaN, 1)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    void detectaParcelaConUnVerticeSinEtiquetaYCompletaSuNombre() {
+        // Parcela urbana de 6 lados con quiebre chico C-D (0.32m) sin etiqueta en D y medianera paralela cerca de C.
+        Dibujo dibujo = new Plano()
+                .poligono("0", 0, 20, 20, 20, 20, 1.5, 19.68, 1.5, 19.68, 0, 0, 0)
+                .linea("0", 20.2, 10, 20.2, 1.5)
+                .linea("0", 20.2, 1.5, 20.0, 1.2)
+                .etiqueta("A", -1.5, 21)
+                .etiqueta("B", 21, 21)
+                .etiqueta("C", 20.3, 1.5)
+                .etiqueta("E", 21, -1)
+                .etiqueta("F", -1.5, -1)
+                .texto("Sup. 399.52m2", 10, 10)
+                .dibujo();
+
+        ResultadoDeteccion resultado = detector.detectar(dibujo);
+
+        assertThat(resultado.candidatos()).hasSize(1);
+        Candidato candidato = resultado.candidatos().getFirst();
+        assertThat(candidato.nombres()).containsExactly("A", "B", "C", "D", "E", "F");
+        assertThat(candidato.superficie()).isCloseTo(399.52, within(0.01));
+        assertThat(candidato.avisos()).anyMatch(aviso -> aviso.contains("vértice D"));
+    }
+
+    @Test
+    void completaNombreFaltanteEnSecuenciaNumerica() {
+        Dibujo dibujo = new Plano()
+                .poligono("0", 0, 0, 30, 0, 30, 20, 0, 20)
+                .etiqueta("1", -1, 21)
+                .etiqueta("2", 31, 21)
+                .etiqueta("4", -1, -1)
+                .dibujo();
+
+        ResultadoDeteccion resultado = detector.detectar(dibujo);
+
+        assertThat(resultado.candidatos()).hasSize(1);
+        assertThat(resultado.candidatos().getFirst().nombres()).containsExactly("1", "2", "3", "4");
+    }
+
+    @Test
+    void noConfundeUnPoligonoConPocasEtiquetasConUnaParcela() {
+        Dibujo dibujo = new Plano()
+                .poligono("0", 0, 0, 30, 0, 30, 20, 0, 20)
+                .etiqueta("A", -1, 21)
+                .etiqueta("B", 31, 21)
+                .dibujo();
+
+        ResultadoDeteccion resultado = detector.detectar(dibujo);
+
+        assertThat(resultado.encontroAlguno()).isFalse();
+    }
+
     private static Plano cuadradoConNombres() {
         return new Plano().poligono("LIMITE", 0, 0, 100, 0, 100, 100, 0, 100).nombresDeCuadrado();
     }

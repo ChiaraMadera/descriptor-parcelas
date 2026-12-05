@@ -53,6 +53,7 @@ public final class DetectorDeParcelas {
 
     private static final double AREA_MINIMA = 1e-6;
     private static final double COINCIDENCIA_DE_SUPERFICIE = 0.01;
+    private static final int MINIMO_VERTICES_ETIQUETADOS = 3;
     private static final String SIN_CANDIDATOS =
             "No se encontró ningún polígono cerrado con nombres de vértice en sus esquinas.";
 
@@ -76,11 +77,15 @@ public final class DetectorDeParcelas {
     public ResultadoDeteccion detectar(Dibujo dibujo) {
         GrafoDeSegmentos grafo = new GrafoDeSegmentos(dibujo.segmentos(), toleranciaUnion);
         grafo.cerrarHuecos(toleranciaHueco);
-        GrafoNombrado nombrado = conectarNombrados(grafo, asignarNombres(grafo, etiquetas(dibujo)));
+        List<Texto> etiquetas = etiquetas(dibujo);
+        GrafoNombrado nombrado = conectarNombrados(grafo, asignarNombres(grafo, etiquetas));
 
         List<Candidato> candidatos = new ArrayList<>();
         for (List<Integer> cara : nombrado.carasInteriores()) {
             candidatos.add(crearCandidato(cara, nombrado, dibujo.textos()));
+        }
+        if (candidatos.isEmpty()) {
+            candidatos.addAll(detectarEnCarasDelGrafo(grafo, etiquetas, dibujo.textos()));
         }
         candidatos.sort(Comparator.comparing((Candidato c) -> !coincideConLaDeclarada(c))
                 .thenComparingInt(c -> -c.vertices().size())
@@ -347,6 +352,263 @@ public final class DetectorDeParcelas {
     }
 
     // Paso 4: candidatos
+
+    /**
+     * Respaldo cuando el grafo de vértices nombrados no cierra ninguna cara: suele ocurrir en lotes urbanos con quiebres
+     * chicos sin etiqueta (enviados a un recuadro "Detalle") o muros paralelos muy cercanos a una etiqueta. Busca caras
+     * cerradas directamente en el grafo de segmentos donde al menos la mitad de sus esquinas (y 3 como mínimo) tengan
+     * etiqueta cercana, y completa los nombres faltantes.
+     */
+    private static List<Candidato> detectarEnCarasDelGrafo(
+            GrafoDeSegmentos grafo, List<Texto> etiquetas, List<Texto> textos) {
+        if (etiquetas.size() < MINIMO_VERTICES_ETIQUETADOS) {
+            return List.of();
+        }
+        GrafoNombrado completo = grafoCompleto(grafo);
+        List<Candidato> candidatos = new ArrayList<>();
+        for (List<Integer> cara : completo.carasInteriores()) {
+            Candidato candidato = candidatoDesdeCara(cara, grafo, etiquetas, textos);
+            if (candidato != null) {
+                candidatos.add(candidato);
+            }
+        }
+        return candidatos;
+    }
+
+    private static GrafoNombrado grafoCompleto(GrafoDeSegmentos grafo) {
+        GrafoNombrado completo = new GrafoNombrado(grafo, Map.of());
+        for (int u = 0; u < grafo.cantidadNodos(); u++) {
+            for (int v : grafo.vecinos(u)) {
+                if (u < v) {
+                    completo.conectar(u, v, grafo.largoDelHueco(u, v));
+                }
+            }
+        }
+        return completo;
+    }
+
+    private static @Nullable Candidato candidatoDesdeCara(
+            List<Integer> cara, GrafoDeSegmentos grafo, List<Texto> etiquetas, List<Texto> textos) {
+        List<Integer> esquinas = simplificarColineales(cara, grafo);
+        if (esquinas.size() < MINIMO_VERTICES_ETIQUETADOS) {
+            return null;
+        }
+        String[] nombresDeEsquina = asignarEtiquetasAEsquinas(esquinas, grafo, etiquetas);
+        int etiquetados = contarNoNulos(nombresDeEsquina);
+        if (etiquetados < MINIMO_VERTICES_ETIQUETADOS || etiquetados * 2 <= esquinas.size()) {
+            return null;
+        }
+        List<String> avisos = completarNombresFaltantes(nombresDeEsquina);
+        List<Vertice> vertices = new ArrayList<>(esquinas.size());
+        List<Punto> poligono = new ArrayList<>(esquinas.size());
+        for (int i = 0; i < esquinas.size(); i++) {
+            Punto posicion = grafo.posicion(esquinas.get(i));
+            vertices.add(new Vertice(nombresDeEsquina[i], posicion.x(), posicion.y()));
+            poligono.add(posicion);
+        }
+        return new Candidato(
+                empezarPorElPrimerNombre(vertices),
+                Math.abs(Poligonos.areaConSigno(poligono)),
+                superficieDeclarada(poligono, textos),
+                designacion(poligono, textos),
+                avisos);
+    }
+
+    private static List<Integer> simplificarColineales(List<Integer> cara, GrafoDeSegmentos grafo) {
+        List<Integer> esquinas = new ArrayList<>(cara.size());
+        int n = cara.size();
+        for (int i = 0; i < n; i++) {
+            Punto anterior = grafo.posicion(cara.get((i - 1 + n) % n));
+            Punto actual = grafo.posicion(cara.get(i));
+            Punto siguiente = grafo.posicion(cara.get((i + 1) % n));
+            double llegada = Math.atan2(actual.y() - anterior.y(), actual.x() - anterior.x());
+            double salida = Math.atan2(siguiente.y() - actual.y(), siguiente.x() - actual.x());
+            double giro = Math.abs(Math.IEEEremainder(salida - llegada, 2 * Math.PI));
+            if (giro > GIRO_MAXIMO_EN_UN_LADO) {
+                esquinas.add(cara.get(i));
+            }
+        }
+        return esquinas;
+    }
+
+    private static String[] asignarEtiquetasAEsquinas(
+            List<Integer> esquinas, GrafoDeSegmentos grafo, List<Texto> etiquetas) {
+        List<Texto> cercanas = new ArrayList<>();
+        Set<Integer> esquinasAlcanzables = new HashSet<>();
+        for (Texto etiqueta : etiquetas) {
+            boolean alcanzaAlguna = false;
+            for (int i = 0; i < esquinas.size(); i++) {
+                if (alcanza(grafo, etiqueta, esquinas.get(i))) {
+                    alcanzaAlguna = true;
+                    esquinasAlcanzables.add(i);
+                }
+            }
+            if (alcanzaAlguna) {
+                cercanas.add(etiqueta);
+            }
+        }
+        String[] resultado = new String[esquinas.size()];
+        if (esquinasAlcanzables.size() < MINIMO_VERTICES_ETIQUETADOS) {
+            return resultado;
+        }
+        int filas = cercanas.size();
+        int columnas = esquinas.size();
+        double sumaDistancias = 1;
+        double[][] distancias = new double[filas][columnas];
+        for (int f = 0; f < filas; f++) {
+            Arrays.fill(distancias[f], -1);
+            for (int c = 0; c < columnas; c++) {
+                if (alcanza(grafo, cercanas.get(f), esquinas.get(c))) {
+                    double d = distancia(grafo, cercanas.get(f), esquinas.get(c));
+                    distancias[f][c] = d;
+                    sumaDistancias += d;
+                }
+            }
+        }
+        double sinEsquina = sumaDistancias * 2 + 1;
+        double imposible = sinEsquina * (filas + 1);
+        double[][] costo = new double[filas][columnas + filas];
+        for (int f = 0; f < filas; f++) {
+            for (int c = 0; c < columnas; c++) {
+                costo[f][c] = distancias[f][c] >= 0 ? distancias[f][c] : imposible;
+            }
+            for (int c = 0; c < filas; c++) {
+                costo[f][columnas + c] = c == f ? sinEsquina : imposible;
+            }
+        }
+        int[] columnaDe = AsignacionOptima.resolver(costo);
+        Map<String, Integer> esquinaDeNombre = new HashMap<>();
+        Map<String, Double> distanciaDeNombre = new HashMap<>();
+        for (int f = 0; f < filas; f++) {
+            int c = columnaDe[f];
+            if (c >= columnas) {
+                continue;
+            }
+            String nombre = cercanas.get(f).contenido();
+            double d = distancias[f][c];
+            Double previa = distanciaDeNombre.get(nombre);
+            if (previa == null || d < previa) {
+                if (previa != null) {
+                    resultado[esquinaDeNombre.get(nombre)] = null;
+                }
+                resultado[c] = nombre;
+                esquinaDeNombre.put(nombre, c);
+                distanciaDeNombre.put(nombre, d);
+            }
+        }
+        return resultado;
+    }
+
+    private static int contarNoNulos(String[] valores) {
+        int cuenta = 0;
+        for (String valor : valores) {
+            if (valor != null) {
+                cuenta++;
+            }
+        }
+        return cuenta;
+    }
+
+    /** Completa las esquinas sin etiqueta infiriendo la letra o número faltante entre sus vecinos, o un nombre V1..Vn. */
+    private static List<String> completarNombresFaltantes(String[] nombres) {
+        Set<String> usados = new HashSet<>();
+        for (String nombre : nombres) {
+            if (nombre != null) {
+                usados.add(nombre);
+            }
+        }
+        List<String> avisos = new ArrayList<>();
+        int n = nombres.length;
+        int i = 0;
+        while (i < n) {
+            if (nombres[i] != null) {
+                i++;
+                continue;
+            }
+            int inicio = i;
+            while (i < n && nombres[i] == null) {
+                i++;
+            }
+            int cantidad = i - inicio;
+            String anterior = nombres[(inicio - 1 + n) % n];
+            String siguiente = nombres[i % n];
+            List<String> inferidos = inferirSecuencia(anterior, siguiente, cantidad, usados);
+            for (int k = 0; k < cantidad; k++) {
+                String nombre = inferidos != null ? inferidos.get(k) : siguienteNombreProvisional(usados);
+                nombres[inicio + k] = nombre;
+                usados.add(nombre);
+                avisos.add("El vértice " + nombre
+                        + " no tenía etiqueta en el plano y se completó automáticamente; revisá su nombre.");
+            }
+        }
+        return avisos;
+    }
+
+    private static @Nullable List<String> inferirSecuencia(
+            @Nullable String anterior, @Nullable String siguiente, int cantidad, Set<String> usados) {
+        if (anterior == null || siguiente == null) {
+            return null;
+        }
+        if (esLetraUnica(anterior) && esLetraUnica(siguiente)) {
+            int diff = siguiente.charAt(0) - anterior.charAt(0);
+            if (Math.abs(diff) == cantidad + 1) {
+                int paso = diff > 0 ? 1 : -1;
+                List<String> candidatos = new ArrayList<>(cantidad);
+                for (int k = 1; k <= cantidad; k++) {
+                    String letra = String.valueOf((char) (anterior.charAt(0) + paso * k));
+                    if (usados.contains(letra)) {
+                        return null;
+                    }
+                    candidatos.add(letra);
+                }
+                return candidatos;
+            }
+        }
+        Integer numAnterior = enteroPositivo(anterior);
+        Integer numSiguiente = enteroPositivo(siguiente);
+        if (numAnterior != null && numSiguiente != null) {
+            int diff = numSiguiente - numAnterior;
+            if (Math.abs(diff) == cantidad + 1) {
+                int paso = diff > 0 ? 1 : -1;
+                List<String> candidatos = new ArrayList<>(cantidad);
+                for (int k = 1; k <= cantidad; k++) {
+                    String numero = String.valueOf(numAnterior + paso * k);
+                    if (usados.contains(numero)) {
+                        return null;
+                    }
+                    candidatos.add(numero);
+                }
+                return candidatos;
+            }
+        }
+        return null;
+    }
+
+    private static boolean esLetraUnica(String texto) {
+        return texto.length() == 1 && texto.charAt(0) >= 'A' && texto.charAt(0) <= 'Z';
+    }
+
+    private static @Nullable Integer enteroPositivo(String texto) {
+        if (texto.isEmpty() || texto.length() > 4) {
+            return null;
+        }
+        for (int i = 0; i < texto.length(); i++) {
+            char c = texto.charAt(i);
+            if (c < '0' || c > '9') {
+                return null;
+            }
+        }
+        int valor = Integer.parseInt(texto);
+        return valor > 0 ? valor : null;
+    }
+
+    private static String siguienteNombreProvisional(Set<String> usados) {
+        int indice = 1;
+        while (usados.contains("V" + indice)) {
+            indice++;
+        }
+        return "V" + indice;
+    }
 
     private static Candidato crearCandidato(List<Integer> cara, GrafoNombrado nombrado, List<Texto> textos) {
         List<Vertice> vertices = new ArrayList<>();
