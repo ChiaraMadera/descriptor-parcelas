@@ -1,17 +1,28 @@
 package com.chiaramadera.descriptorparcelas.infraestructura.web.dto;
 
 import com.chiaramadera.descriptorparcelas.dominio.modelo.DatosEncabezado;
+import com.chiaramadera.descriptorparcelas.dominio.modelo.TipoLote;
 import jakarta.validation.constraints.NotBlank;
 import org.jspecify.annotations.Nullable;
 
-/** Los datos del inmueble que carga la secretaria (HU-05). */
+/** Los datos del inmueble que carga la secretaria (HU-05). Si no viene {@code tipoLote}, se asume rural. */
 public record EncabezadoDto(
+        @Nullable TipoLote tipoLote,
         @NotBlank(message = "falta el departamento") String departamento,
         @NotBlank(message = "falta la pedanía") String pedania,
         @Nullable String lugar,
+        @Nullable String municipalidad,
+        @Nullable String calle,
+        @Nullable String manzanaOficial,
         @NotBlank(message = "falta la designación") String designacion) {
 
+    public EncabezadoDto(String departamento, String pedania, @Nullable String lugar, String designacion) {
+        this(TipoLote.RURAL, departamento, pedania, lugar, null, null, null, designacion);
+    }
+
     public DatosEncabezado aDatos() {
-        return new DatosEncabezado(departamento, pedania, lugar, designacion);
+        TipoLote tipo = tipoLote == null ? TipoLote.RURAL : tipoLote;
+        return new DatosEncabezado(
+                tipo, departamento, pedania, lugar, municipalidad, calle, manzanaOficial, designacion);
     }
 }

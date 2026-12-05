@@ -71,6 +71,41 @@ class GeneradorDescripcionTest {
     }
 
     @Test
+    void redactaElEncabezadoUrbanoYOmiteHectareasSiEsMenorAUnaHectarea() {
+        DatosEncabezado urbano = DatosEncabezado.urbano(
+                "TERCERO ARRIBA", "PUNTA DEL AGUA", "HERNANDO", "DORREGO s/n", "106", "LOTE 102");
+        List<Vertice> vertices = List.of(
+                new Vertice("A", 0, 30), new Vertice("B", 20, 30), new Vertice("C", 20, 0), new Vertice("D", 0, 0));
+        Parcela parcela = new CalculadoraGeometrica()
+                .construir(urbano, vertices, Arrays.asList("Calle Dorrego", null, null, null), null);
+
+        String texto = generador.generar(parcela);
+
+        assertThat(texto)
+                .startsWith("Inmueble ubicado en el Departamento TERCERO ARRIBA, Pedanía PUNTA DEL AGUA,"
+                        + " Municipalidad de HERNANDO, calle DORREGO s/n, designado como LOTE 102 de la"
+                        + " MANZANA OFICIAL 106 que se describe como sigue: PARCELA de 4 lados que"
+                        + " partiendo del vértice A con rumbo este hasta el vértice B mide 20.00m (Lado A-B)"
+                        + " colindando con Calle Dorrego;")
+                .endsWith(". Formando una SUPERFICIE de 600.00m2.");
+    }
+
+    @Test
+    void elEncabezadoUrbanoQuedaEnUnaSolaLineaSinEspaciosDeMas() {
+        Parcela parcela = rectangulo()
+                .conEncabezado(DatosEncabezado.urbano(
+                        "TERCERO  ARRIBA", "PUNTA\tDEL AGUA", "HERNANDO\n", "DORREGO  s/n", "106\r\n", "LOTE  102"));
+
+        String texto = generador.generar(parcela);
+
+        assertThat(texto)
+                .startsWith("Inmueble ubicado en el Departamento TERCERO ARRIBA, Pedanía PUNTA DEL AGUA,"
+                        + " Municipalidad de HERNANDO, calle DORREGO s/n, designado como LOTE 102 de la"
+                        + " MANZANA OFICIAL 106 que se describe como sigue: PARCELA de 4 lados que ")
+                .doesNotContain("  ", "\n", "\r", "\t");
+    }
+
+    @Test
     void escribeLasMedidasSiempreConDosDecimales() {
         Parcela calculada = rectangulo();
         List<String> medidas = List.of("200", "100.005", "200.1", "99.99");

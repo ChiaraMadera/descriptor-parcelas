@@ -104,7 +104,20 @@
 
           <form class="columna-datos" id="formulario" novalidate aria-label="Datos de la descripción">
             <section class="celda" aria-labelledby="inmueble-titulo">
-              <h2 class="cuadro-titulo" id="inmueble-titulo">Datos del inmueble</h2>
+              <div class="cuadro-cabecera">
+                <h2 class="cuadro-titulo" id="inmueble-titulo">Datos del inmueble</h2>
+                <fieldset class="tipo-lote">
+                  <legend class="visualmente-oculto">Tipo de lote</legend>
+                  <label class="tipo-lote-opcion">
+                    <input type="radio" name="tipoLote" value="RURAL" class="visualmente-oculto" checked>
+                    Rural
+                  </label>
+                  <label class="tipo-lote-opcion">
+                    <input type="radio" name="tipoLote" value="URBANO" class="visualmente-oculto">
+                    Urbano
+                  </label>
+                </fieldset>
+              </div>
               <div class="campos">
                 <div class="campo">
                   <label class="rotulo" for="departamento">Departamento <abbr title="obligatorio">*</abbr></label>
@@ -116,9 +129,26 @@
                   <input id="pedania" name="pedania" required autocomplete="off" spellcheck="false" data-error="pedania-error">
                   <p class="campo-error" id="pedania-error">Error: Falta la pedanía.</p>
                 </div>
-                <div class="campo">
+                <div class="campo" data-tipo="RURAL">
                   <label class="rotulo" for="lugar">Lugar <span class="opcional">(opcional)</span></label>
                   <input id="lugar" name="lugar" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="campo" data-tipo="URBANO" hidden>
+                  <label class="rotulo" for="municipalidad">Municipalidad <abbr title="obligatorio">*</abbr></label>
+                  <input id="municipalidad" name="municipalidad" required disabled autocomplete="off" spellcheck="false" data-error="municipalidad-error">
+                  <p class="campo-error" id="municipalidad-error">Error: Falta la municipalidad.</p>
+                </div>
+                <div class="campo" data-tipo="URBANO" hidden>
+                  <label class="rotulo" for="calle">Calle <abbr title="obligatorio">*</abbr></label>
+                  <input id="calle" name="calle" required disabled autocomplete="off" spellcheck="false" aria-describedby="calle-ayuda" data-error="calle-error">
+                  <p class="campo-ayuda" id="calle-ayuda">Ej.: DORREGO s/n.</p>
+                  <p class="campo-error" id="calle-error">Error: Falta la calle.</p>
+                </div>
+                <div class="campo" data-tipo="URBANO" hidden>
+                  <label class="rotulo" for="manzana-oficial">Manzana oficial <abbr title="obligatorio">*</abbr></label>
+                  <input id="manzana-oficial" name="manzanaOficial" required disabled autocomplete="off" spellcheck="false" aria-describedby="manzana-ayuda" data-error="manzana-oficial-error">
+                  <p class="campo-ayuda" id="manzana-ayuda">Ej.: 106.</p>
+                  <p class="campo-error" id="manzana-oficial-error">Error: Falta la manzana oficial.</p>
                 </div>
                 <div class="campo">
                   <label class="rotulo" for="designacion">Designación <abbr title="obligatorio">*</abbr></label>
@@ -127,7 +157,7 @@
                   <p class="campo-error" id="designacion-error">Error: Falta la designación.</p>
                 </div>
               </div>
-              <p class="campo-ayuda">Departamento, pedanía y lugar se escriben en mayúsculas, como en las descripciones del Estudio.</p>
+              <p class="campo-ayuda" id="inmueble-ayuda">Departamento, pedanía y lugar se escriben en mayúsculas, como en las descripciones del Estudio.</p>
             </section>
 
             <section class="celda" aria-labelledby="lados-titulo">

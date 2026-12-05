@@ -55,6 +55,14 @@ public final class GeneradorDescripcion {
                 .append(unaLinea(encabezado.departamento()))
                 .append(", Pedanía ")
                 .append(unaLinea(encabezado.pedania()));
+        if (encabezado.esUrbano()) {
+            escribirEncabezadoUrbano(texto, encabezado, cantidadLados);
+        } else {
+            escribirEncabezadoRural(texto, encabezado, cantidadLados);
+        }
+    }
+
+    private static void escribirEncabezadoRural(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
         String lugar = encabezado.lugar();
         if (lugar != null) {
             texto.append(", Lugar denominado ").append(unaLinea(lugar));
@@ -62,6 +70,20 @@ public final class GeneradorDescripcion {
         texto.append(", que se designa como ")
                 .append(unaLinea(encabezado.designacion()))
                 .append(", se describe como parcela de ")
+                .append(cantidadLados)
+                .append(" lados que ");
+    }
+
+    private static void escribirEncabezadoUrbano(StringBuilder texto, DatosEncabezado encabezado, int cantidadLados) {
+        texto.append(", Municipalidad de ")
+                .append(unaLinea(Objects.requireNonNull(encabezado.municipalidad())))
+                .append(", calle ")
+                .append(unaLinea(Objects.requireNonNull(encabezado.calle())))
+                .append(", designado como ")
+                .append(unaLinea(encabezado.designacion()))
+                .append(" de la MANZANA OFICIAL ")
+                .append(unaLinea(Objects.requireNonNull(encabezado.manzanaOficial())))
+                .append(" que se describe como sigue: PARCELA de ")
                 .append(cantidadLados)
                 .append(" lados que ");
     }

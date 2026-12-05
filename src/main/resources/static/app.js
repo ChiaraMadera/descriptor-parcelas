@@ -23,11 +23,12 @@ const estado = {
 /** Como en las descripciones del Estudio: punto decimal y sin separador de miles (1500.09). */
 const metros = (valor) => Number(valor).toFixed(2);
 
-/** "42Has 5475.55m2", igual que la API y el texto de la descripción (RN-06). */
+/** "42Has 5475.55m2" o "604.55m2" si es menor a una hectárea, igual que la API (RN-06). */
 function hectareas(metrosCuadrados) {
   const centesimos = Math.round(Number(metrosCuadrados) * 100);
   const has = Math.floor(centesimos / 1_000_000);
-  return `${has}Has ${((centesimos - has * 1_000_000) / 100).toFixed(2)}m2`;
+  const resto = ((centesimos - has * 1_000_000) / 100).toFixed(2);
+  return has > 0 ? `${has}Has ${resto}m2` : `${resto}m2`;
 }
 
 // ------------------------------------------------------------------ Carga
@@ -444,6 +445,43 @@ for (const campo of formulario.querySelectorAll('input[data-error]')) {
   });
 }
 
+function tipoLoteSeleccionado() {
+  return formulario.elements.tipoLote.value;
+}
+
+function actualizarCamposTipoLote() {
+  const tipo = tipoLoteSeleccionado();
+  const esUrbano = tipo === 'URBANO';
+  for (const grupo of formulario.querySelectorAll('[data-tipo]')) {
+    const oculto = grupo.dataset.tipo !== tipo;
+    grupo.hidden = oculto;
+    for (const campo of grupo.querySelectorAll('input')) {
+      campo.disabled = oculto;
+      if (oculto && campo.dataset.error) {
+        campo.removeAttribute('aria-invalid');
+        const descripcion = (campo.getAttribute('aria-describedby') ?? '')
+          .split(' ')
+          .filter((id) => id && id !== campo.dataset.error);
+        if (descripcion.length) campo.setAttribute('aria-describedby', descripcion.join(' '));
+        else campo.removeAttribute('aria-describedby');
+      }
+    }
+  }
+  $('designacion-ayuda').textContent = esUrbano
+    ? 'Como va en el texto: LOTE 102.'
+    : 'Como va en el texto: LOTE 9999-0001.';
+  $('inmueble-ayuda').textContent = esUrbano
+    ? 'Departamento, pedanía y municipalidad se escriben en mayúsculas, como en las descripciones del Estudio.'
+    : 'Departamento, pedanía y lugar se escriben en mayúsculas, como en las descripciones del Estudio.';
+}
+
+for (const radio of formulario.querySelectorAll('input[name="tipoLote"]')) {
+  radio.addEventListener('change', () => {
+    actualizarCamposTipoLote();
+    marcarDesactualizado();
+  });
+}
+
 $('designacion').addEventListener('input', (evento) => {
   evento.target.dataset.editada = 'true';
 });
@@ -483,14 +521,28 @@ formulario.addEventListener('submit', async (evento) => {
 
 function solicitud() {
   const parcela = candidato();
+  const tipoLote = tipoLoteSeleccionado();
+  const encabezado =
+    tipoLote === 'URBANO'
+      ? {
+          tipoLote,
+          departamento: $('departamento').value.trim().toUpperCase(),
+          pedania: $('pedania').value.trim().toUpperCase(),
+          municipalidad: $('municipalidad').value.trim().toUpperCase(),
+          calle: $('calle').value.trim(),
+          manzanaOficial: $('manzana-oficial').value.trim().toUpperCase(),
+          designacion: $('designacion').value.trim(),
+        }
+      : {
+          tipoLote,
+          departamento: $('departamento').value.trim().toUpperCase(),
+          pedania: $('pedania').value.trim().toUpperCase(),
+          lugar: $('lugar').value.trim().toUpperCase() || null,
+          designacion: $('designacion').value.trim(),
+        };
   return {
     parcela: {
-      encabezado: {
-        departamento: $('departamento').value.trim().toUpperCase(),
-        pedania: $('pedania').value.trim().toUpperCase(),
-        lugar: $('lugar').value.trim().toUpperCase() || null,
-        designacion: $('designacion').value.trim(),
-      },
+      encabezado,
       vertices: parcela.vertices,
       linderos: estado.linderos.map((lindero) => lindero.trim() || null),
       verticeInicial: $('vertice-inicial').value,

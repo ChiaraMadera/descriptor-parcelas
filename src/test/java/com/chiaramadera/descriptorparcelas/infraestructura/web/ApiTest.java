@@ -135,6 +135,69 @@ class ApiTest {
     }
 
     @Test
+    void redactaLaDescripcionDeUnLoteUrbano() throws Exception {
+        String loteUrbano =
+                """
+                {
+                  "encabezado": {
+                    "tipoLote": "URBANO",
+                    "departamento": "TERCERO ARRIBA",
+                    "pedania": "PUNTA DEL AGUA",
+                    "municipalidad": "HERNANDO",
+                    "calle": "DORREGO s/n",
+                    "manzanaOficial": "106",
+                    "designacion": "LOTE 102"
+                  },
+                  "vertices": [
+                    {"nombre": "A", "x": 0, "y": 30},
+                    {"nombre": "B", "x": 20, "y": 30},
+                    {"nombre": "C", "x": 20, "y": 0},
+                    {"nombre": "D", "x": 0, "y": 0}
+                  ]
+                }
+                """;
+
+        mvc.perform(post("/api/descripciones")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"parcela\": " + loteUrbano + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.texto")
+                        .value(startsWith("Inmueble ubicado en el Departamento TERCERO ARRIBA, Pedanía PUNTA DEL AGUA,"
+                                + " Municipalidad de HERNANDO, calle DORREGO s/n, designado como LOTE 102 de la"
+                                + " MANZANA OFICIAL 106 que se describe como sigue: PARCELA de 4 lados que")))
+                .andExpect(jsonPath("$.texto").value(containsString("Formando una SUPERFICIE de 600.00m2.")));
+    }
+
+    @Test
+    void rechazaUnLoteUrbanoSinMunicipalidad() throws Exception {
+        String sinMunicipalidad =
+                """
+                {
+                  "encabezado": {
+                    "tipoLote": "URBANO",
+                    "departamento": "TERCERO ARRIBA",
+                    "pedania": "PUNTA DEL AGUA",
+                    "calle": "DORREGO s/n",
+                    "manzanaOficial": "106",
+                    "designacion": "LOTE 102"
+                  },
+                  "vertices": [
+                    {"nombre": "A", "x": 0, "y": 30},
+                    {"nombre": "B", "x": 20, "y": 30},
+                    {"nombre": "C", "x": 20, "y": 0}
+                  ]
+                }
+                """;
+
+        mvc.perform(post("/api/descripciones")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"parcela\": " + sinMunicipalidad + "}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("DATOS_INVALIDOS"))
+                .andExpect(jsonPath("$.mensaje").value("Falta completar: municipalidad"));
+    }
+
+    @Test
     void aplicaLasOpcionesYElVerticeInicial() throws Exception {
         String parcela = RECTANGULO.replace("\"vertices\"", "\"verticeInicial\": \"C\", \"vertices\"");
 

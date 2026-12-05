@@ -66,5 +66,48 @@ class LadoYEncabezadoTest {
 
         assertThat(conLugar.lugar()).isEqualTo("PARAJE");
         assertThat(sinLugar.tieneLugar()).isFalse();
+        assertThat(conLugar.esUrbano()).isFalse();
+    }
+
+    @Test
+    void elEncabezadoUrbanoGuardaSusCamposYDescartaElLugar() {
+        DatosEncabezado urbano = DatosEncabezado.urbano(
+                " TERCERO ARRIBA ", " PUNTA DEL AGUA ", " HERNANDO ", " DORREGO s/n ", " 106 ", " LOTE 102 ");
+
+        assertThat(urbano.esUrbano()).isTrue();
+        assertThat(urbano.tipoLote()).isEqualTo(TipoLote.URBANO);
+        assertThat(urbano.lugar()).isNull();
+        assertThat(urbano.municipalidad()).isEqualTo("HERNANDO");
+        assertThat(urbano.calle()).isEqualTo("DORREGO s/n");
+        assertThat(urbano.manzanaOficial()).isEqualTo("106");
+        assertThat(urbano.designacion()).isEqualTo("LOTE 102");
+    }
+
+    @Test
+    void elEncabezadoUrbanoExigeMunicipalidadCalleYManzanaOficial() {
+        assertThatThrownBy(() -> DatosEncabezado.urbano(
+                        "TERCERO ARRIBA", "PUNTA DEL AGUA", " ", "DORREGO s/n", "106", "LOTE 102"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Falta completar: municipalidad");
+        assertThatThrownBy(() ->
+                        DatosEncabezado.urbano("TERCERO ARRIBA", "PUNTA DEL AGUA", "HERNANDO", "", "106", "LOTE 102"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Falta completar: calle");
+        assertThatThrownBy(() -> DatosEncabezado.urbano(
+                        "TERCERO ARRIBA", "PUNTA DEL AGUA", "HERNANDO", "DORREGO s/n", " ", "LOTE 102"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Falta completar: manzana oficial");
+    }
+
+    @Test
+    void elEncabezadoRuralDescartaLosCamposUrbanos() {
+        DatosEncabezado rural = new DatosEncabezado(
+                TipoLote.RURAL, "CORDOBA", "TEST", "PARAJE", "HERNANDO", "DORREGO s/n", "106", "LOTE 1");
+
+        assertThat(rural.esUrbano()).isFalse();
+        assertThat(rural.lugar()).isEqualTo("PARAJE");
+        assertThat(rural.municipalidad()).isNull();
+        assertThat(rural.calle()).isNull();
+        assertThat(rural.manzanaOficial()).isNull();
     }
 }
