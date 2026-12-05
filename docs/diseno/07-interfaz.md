@@ -12,7 +12,7 @@ Una sola pantalla, en español, para que la secretaria suba el plano, revise los
 
 El programa se llama **Sura**: el nombre va a la derecha de la barra como título principal de la página, con el logotipo del Estudio a la izquierda, y en el pie ("Hecho con ♥ por Chiara Madera").
 
-**Dirección visual: "la ficha catastral".** La identidad sale de la tarjeta del Estudio De Angelis (barra azul-carbón, logotipo en serif, la estación roja con sus visuales); la pantalla se arma como una cédula catastral: celdas blancas de hilo fino con rótulos en versalitas. El sistema completo está en `DESIGN.md` (raíz del proyecto) y el contexto del producto en `PRODUCT.md`. Se diseñó con las skills Impeccable y Modern Web Guidance.
+**Dirección visual: "la ficha catastral".** La identidad sale de la tarjeta del Estudio De Angelis (barra azul-carbón, logotipo en serif, la estación roja con sus visuales); la pantalla se arma como una cédula catastral: celdas blancas de hilo fino con rótulos en versalitas. El sistema completo está en [DESIGN.md](DESIGN.md) y el contexto del producto en [PRODUCT.md](PRODUCT.md). Se diseñó con las skills Impeccable y Modern Web Guidance.
 
 - Letra base de 18 px (la usuaria necesita letra grande) y cifras tabulares.
 - Lo calculado (medida, rumbo, ángulo) es texto; lo editable (linderos, encabezado) son campos.

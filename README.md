@@ -5,6 +5,7 @@ Aplicación web local que genera automáticamente la descripción técnica de un
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)
 ![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue)](LICENSE)
 
 <!-- TODO: agregar captura de la interfaz o ejemplo entrada -> salida -->
 
@@ -86,7 +87,7 @@ GitHub Actions ejecuta el workflow `Instalador`, arma el `.zip` para Windows y l
 - **Documentación completa:** [`docs/`](docs/README.md) (visión, requerimientos, historias de usuario, arquitectura, reglas de negocio, ADRs, convenciones y plan de pruebas).
 
 ```text
-sura/
+descriptor-parcelas/
 ├── docs/                   Documentación y ADRs
 ├── instalador/             Scripts y recursos del paquete para Windows
 ├── src/
@@ -95,6 +96,7 @@ sura/
 │   │   └── resources/      Configuración y frontend
 │   └── test/               Tests y planos de ejemplo
 ├── pom.xml
+├── LICENSE
 └── README.md
 ```
 
@@ -106,6 +108,10 @@ sura/
 - [ ] **v2:** verificación de descripciones existentes
 
 Detalle completo en [docs/09-roadmap.md](docs/09-roadmap.md).
+
+## Licencia
+
+Distribuido bajo licencia [MIT](LICENSE).
 
 ## Autora
 
