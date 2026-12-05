@@ -71,16 +71,6 @@ DESCRIPTOR_ODA_EJECUTABLE=/ruta/al/ODAFileConverter DESCRIPTOR_ODA_PREFIJO="xvfb
 
 En Linux sin pantalla, para correr el test con ODA real: `ODA_PREFIJO="xvfb-run -a" ./mvnw test`.
 
-## Publicar una versión
-
-```bash
-git checkout main && git pull
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-GitHub Actions ejecuta el workflow `Instalador`, arma el `.zip` para Windows y lo publica en Releases. Para probarlo sin publicar versión: *Actions → Instalador → Run workflow*.
-
 ## Arquitectura y documentación
 
 - **Stack:** Java 21, Spring Boot 4.2, Apache POI, HTML/CSS/JS, JUnit 5, AssertJ, MockMvc, ArchUnit y Maven ([justificación](docs/05-stack-tecnologico.md)).
