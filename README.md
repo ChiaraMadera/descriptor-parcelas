@@ -1,6 +1,6 @@
-# Sura — Descriptor de Parcelas
+# Sura 
 
-**Sura** es una aplicación web local que genera automáticamente la descripción técnica de una parcela a partir de su plano de AutoCAD (DWG o DXF), lista para copiar o descargar en Word.
+Aplicación web local que genera automáticamente la descripción técnica de una parcela a partir de su plano de AutoCAD (DWG o DXF), lista para copiar o descargar en Word.
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)
@@ -86,7 +86,7 @@ GitHub Actions ejecuta el workflow `Instalador`, arma el `.zip` para Windows y l
 - **Documentación completa:** [`docs/`](docs/README.md) (visión, requerimientos, historias de usuario, arquitectura, reglas de negocio, ADRs, convenciones y plan de pruebas).
 
 ```text
-descriptor-parcelas/
+sura/
 ├── docs/                   Documentación y ADRs
 ├── instalador/             Scripts y recursos del paquete para Windows
 ├── src/
@@ -109,4 +109,4 @@ Detalle completo en [docs/09-roadmap.md](docs/09-roadmap.md).
 
 ## Autora
 
-**Chiara Madera** — [GitHub](https://github.com/ChiaraMadera)
+**Chiara Madera**
