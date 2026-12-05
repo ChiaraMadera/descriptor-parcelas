@@ -60,7 +60,7 @@ Se redondea al segundo y se escribe `90º07’22”` (minutos y segundos con 2 d
 S = ½ · |Σ (xᵢ · yᵢ₊₁ − xᵢ₊₁ · yᵢ)|
 ```
 
-Se expresa como hectáreas enteras más el resto en m² con 2 decimales: 425475.55 m² → `42Has 5475.55m2`.
+Se expresa como hectáreas enteras más el resto en m² con 2 decimales: 425475.55 m² → `42Has 5475.55m2`. Si la superficie es menor a 1 hectárea, se omiten las hectáreas: 604.55 m² → `604.55m2`.
 
 Al leer superficies escritas se aceptan variantes: `Has` o `Ha`, `m2` o `m²`, coma o punto decimal y punto de miles (`14Ha 4.564.48m²`).
 
@@ -68,9 +68,24 @@ Al leer superficies escritas se aceptan variantes: `Has` o `Ha`, `m2` o `m²`, c
 
 Un solo párrafo. Entre corchetes, lo que se omite si no aplica.
 
+**Lote rural:**
+
 ```
 Inmueble ubicado en el Departamento {DEPARTAMENTO}, Pedanía {PEDANIA}[, Lugar denominado {LUGAR}],
-que se designa como {DESIGNACION}, se describe como parcela de {n} lados que
+que se designa como {DESIGNACION}, se describe como parcela de {n} lados que ...
+```
+
+**Lote urbano:**
+
+```
+Inmueble ubicado en el Departamento {DEPARTAMENTO}, Pedanía {PEDANIA}, Municipalidad de {MUNICIPALIDAD},
+calle {CALLE}, designado como {DESIGNACION} de la MANZANA OFICIAL {MANZANA_OFICIAL}
+que se describe como sigue: PARCELA de {n} lados que ...
+```
+
+**Recorrido y cierre (común a ambos):**
+
+```
 partiendo del vértice {V1} con rumbo {rumbo} hasta el vértice {V2} mide {medida}m (Lado {V1}-{V2})[ colindando con {lindero}]
 ; desde el vértice {Vi} {RUMBO_ANGULO} {ángulo} hasta el vértice {Vi+1} mide {medida}m (Lado {Vi}-{Vi+1})[ colindando con {lindero}]
 ; desde el vértice {Vn} {RUMBO_ANGULO} {ángulo} hasta el vértice inicial {V1}, cerrando la figura con un ángulo de {ángulo V1},
@@ -80,7 +95,7 @@ partiendo del vértice {V1} con rumbo {rumbo} hasta el vértice {V2} mide {medid
 
 - `{RUMBO_ANGULO}` = `con rumbo {rumbo} y ángulo de`, o `con ángulo de` si el rumbo va solo en el primer lado.
 - El primer lado no lleva ángulo: el del vértice inicial va al final ("cerrando la figura").
-- Departamento, pedanía y lugar en mayúsculas, como los carga el usuario.
+- Departamento, pedanía, lugar (rural) y municipalidad (urbano) en mayúsculas, como los carga el usuario.
 
 ## RN-08 — Linderos
 
