@@ -22,11 +22,14 @@ class FormatoSuperficieTest {
     @CsvSource(
             delimiter = '|',
             value = {
-                "567.27      | 0Has 567.27m2",
+                "567.27      | 567.27m2",
+                "604.55      | 604.55m2",
+                "9999.99     | 9999.99m2",
+                "10000       | 1Has 0.00m2",
                 "20000       | 2Has 0.00m2",
                 "1968341.07  | 196Has 8341.07m2",
                 "10000.005   | 1Has 0.01m2",
-                "0           | 0Has 0.00m2"
+                "0           | 0.00m2"
             })
     void formateaDistintasSuperficies(String metros, String esperado) {
         assertThat(FormatoSuperficie.formatear(new BigDecimal(metros))).isEqualTo(esperado);

@@ -17,6 +17,7 @@ public final class FormatoSuperficie {
 
     /**
      * Escribe la superficie como hectáreas enteras más el resto con 2 decimales: 425475.55 → {@code "42Has 5475.55m2"}.
+     * Si es menor a una hectárea, omite las hectáreas: 604.55 → {@code "604.55m2"}.
      *
      * @throws IllegalArgumentException si la superficie es negativa
      */
@@ -26,11 +27,12 @@ public final class FormatoSuperficie {
         }
         BigDecimal redondeada = metrosCuadrados.setScale(DECIMALES, RoundingMode.HALF_UP);
         BigDecimal[] hectareasYResto = redondeada.divideAndRemainder(METROS_POR_HECTAREA);
-        return String.format(
-                Locale.ROOT,
-                "%sHas %sm2",
-                hectareasYResto[0].toBigIntegerExact(),
-                hectareasYResto[1].setScale(DECIMALES, RoundingMode.UNNECESSARY).toPlainString());
+        String resto =
+                hectareasYResto[1].setScale(DECIMALES, RoundingMode.UNNECESSARY).toPlainString();
+        if (hectareasYResto[0].signum() == 0) {
+            return resto + "m2";
+        }
+        return String.format(Locale.ROOT, "%sHas %sm2", hectareasYResto[0].toBigIntegerExact(), resto);
     }
 
     /**
