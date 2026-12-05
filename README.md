@@ -1,172 +1,112 @@
 # Sura — Descriptor de Parcelas
 
-**Sura** es una aplicación web que genera automáticamente la descripción técnica de una parcela a partir de su plano de AutoCAD (DWG o DXF).
+**Sura** es una aplicación web local que genera automáticamente la descripción técnica de una parcela a partir de su plano de AutoCAD (DWG o DXF), lista para copiar o descargar en Word.
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2-brightgreen)
 ![Estado](https://img.shields.io/badge/estado-en%20desarrollo-yellow)
 
-## Tabla de contenidos
+<!-- TODO: agregar captura de la interfaz o ejemplo entrada -> salida -->
 
-- [Descripción](#descripción)
-- [Características](#características)
-- [Tecnologías](#tecnologías)
-- [Requisitos previos](#requisitos-previos)
-- [Instalación](#instalación)
-- [Instalación en la oficina](#instalación-en-la-oficina)
-- [Uso](#uso)
-- [Tests](#tests)
-- [Estructura del proyecto](#estructura-del-proyecto)
-- [Documentación](#documentación)
-- [Roadmap](#roadmap)
-- [Contribuir](#contribuir)
-- [Licencia](#licencia)
-- [Autora](#autora)
+## Qué hace
 
-## Descripción
+En agrimensura, cada plano de una parcela se acompaña de una descripción que la recorre vértice por vértice (rumbo, ángulo, medida, lindero y superficie total), redactada normalmente a mano. Sura automatiza ese proceso:
 
-En agrimensura, cada plano de una parcela se acompaña de una descripción que la recorre vértice por vértice, indicando rumbo, ángulo, medida y lindero de cada lado, y la superficie total. Hoy ese texto se redacta a mano.
+- Lee planos de AutoCAD en formato **DWG** o **DXF**.
+- Detecta el contorno de la parcela y los nombres de sus vértices.
+- Calcula medidas, ángulos interiores, rumbos y superficie.
+- Permite revisar y editar encabezado y linderos antes de generar el texto.
+- Exporta la descripción en **Word (`.docx`)** con el formato de la oficina.
+- Funciona **sin conexión a internet**; los planos no se almacenan.
 
-Sura lee el plano exportado de AutoCAD, detecta el polígono de la parcela, calcula sus datos geométricos y genera la descripción con el formato habitual, lista para copiar o descargar en Word.
+## Uso en la oficina (Windows)
 
-## Características
+Se instala sin permisos de administrador y sin instalar Java aparte ([ADR-0009](docs/adr/0009-paquete-zip-con-java-firmado.md)).
 
-- Carga de planos de AutoCAD en formato DWG o DXF.
-- Detección automática del contorno de la parcela y de los nombres de sus vértices.
-- Cálculo de medidas, ángulos interiores, rumbos y superficie.
-- Revisión y edición de encabezado y linderos.
-- Generación de la descripción con el formato de la oficina.
-- Exportación a Word (.docx).
-- Funciona sin conexión a internet; los planos no se almacenan.
-
-## Tecnologías
-
-- [Java 21](https://openjdk.org/projects/jdk/21/)
-- [Spring Boot 4.2](https://spring.io/projects/spring-boot)
-- [Apache POI](https://poi.apache.org/)
-- HTML, CSS y JavaScript
-- [JUnit](https://junit.org/), [AssertJ](https://assertj.github.io/doc/) y MockMvc
-- [Maven](https://maven.apache.org/)
-
-La justificación de cada elección está en [docs/05-stack-tecnologico.md](docs/05-stack-tecnologico.md).
-
-## Requisitos previos
-
-- Java 21 o superior
-- Git
-- Para subir planos DWG: [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (gratuito). Sin él, se pueden subir planos DXF.
-
-## Instalación
-
-```bash
-git clone https://github.com/<usuario>/descriptor-parcelas.git
-cd descriptor-parcelas
-./mvnw clean install
-```
-
-## Instalación en la oficina
-
-SURA se instala en Windows sin permisos de administrador y sin instalar Java aparte ([ADR-0009](docs/adr/0009-paquete-zip-con-java-firmado.md)).
-
-1. Descargar `SURA-<versión>.zip` de la página de [Releases](../../releases) del repositorio.
+1. Descargar `SURA-<versión>.zip` desde [Releases](https://github.com/ChiaraMadera/descriptor-parcelas/releases).
 2. Clic derecho en el `.zip` → *Extraer todo*.
-3. En la carpeta extraída, doble clic en **`Instalar SURA.cmd`**. Copia el programa a `%LOCALAPPDATA%\SURA` y crea los accesos directos "SURA" en el escritorio y en el menú Inicio.
-4. Para leer planos DWG, instalar también el [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (gratuito). Sin él, SURA lee planos DXF.
-5. Abrir **SURA** desde el acceso directo: aparece una ventana "Abriendo…" y después se abre el navegador con el programa.
+3. Ejecutar **`Instalar SURA.cmd`** (instala en `%LOCALAPPDATA%\SURA` y crea los accesos directos en el escritorio y el menú Inicio).
+4. *(Opcional, solo para DWG)* Instalar [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) (gratuito). Sin él, Sura lee planos DXF.
+5. Abrir **SURA** desde el acceso directo: se inicia en segundo plano y abre la aplicación en el navegador.
 
-Para actualizar, se hace lo mismo con el `.zip` de la versión nueva. Para quitarlo, `Desinstalar SURA.cmd`. El programa queda abierto en segundo plano aunque se cierre la pestaña; un doble clic en el acceso directo vuelve a abrir la página. El registro está en `C:\Users\<usuario>\.descriptor-parcelas\sura.log`.
+- **Actualizar:** repetir la instalación con el `.zip` de la nueva versión.
+- **Desinstalar:** ejecutar `Desinstalar SURA.cmd`.
+- **Logs:** `C:\Users\<usuario>\.descriptor-parcelas\sura.log`.
 
-El paquete trae el Java oficial de Eclipse Temurin, firmado digitalmente, para que el antivirus de Windows no bloquee el programa (con el instalador `.msi` de `jpackage` lo bloqueaba).
+## Desarrollo local
 
-### Publicar una versión nueva
+### Requisitos previos
+
+- Java 21 o superior y Git.
+- *(Opcional, para DWG)* [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter).
+
+### Arranque rápido
 
 ```bash
-git checkout main
-git pull
-git tag v0.1.0
-git push origin v0.1.0
+git clone https://github.com/ChiaraMadera/descriptor-parcelas.git
+cd descriptor-parcelas
+./mvnw spring-boot:run
 ```
 
-GitHub Actions arma el `.zip` y lo publica en Releases (workflow `Instalador`). Para probarlo sin publicar una versión: *Actions → Instalador → Run workflow*; el `.zip` queda como artefacto de esa ejecución.
-
-## Uso
-
-1. Iniciar la aplicación:
-
-   ```bash
-   ./mvnw spring-boot:run
-   ```
-
-2. Abrir [http://localhost:8080](http://localhost:8080) en el navegador.
-3. Subir el plano en DWG o en DXF.
-4. Revisar los datos detectados y completar el encabezado y los linderos.
-5. Generar la descripción y copiarla o descargarla en Word.
+Abrir [http://localhost:8080](http://localhost:8080), subir un plano DWG o DXF, revisar los datos detectados y exportar la descripción.
 
 ### Planos DWG
 
-Los DWG se convierten a DXF con el ODA File Converter ([ADR-0007](docs/adr/0007-dwg-con-oda-file-converter.md)). El sistema lo busca solo:
+La conversión DWG → DXF usa ODA File Converter ([ADR-0007](docs/adr/0007-dwg-con-oda-file-converter.md)). El sistema lo detecta automáticamente en `C:\Program Files\ODA\ODAFileConverter <versión>\` (Windows) o `/usr/bin/ODAFileConverter` (Linux).
 
-- **Windows:** la versión más nueva en `C:\Program Files\ODA\ODAFileConverter <versión>\`.
-- **Linux:** `/usr/bin/ODAFileConverter`.
-
-Si está en otro lugar, o en Linux sin pantalla, se configura al iniciar (o con `descriptor.oda.ejecutable` y `descriptor.oda.prefijo` en `application.properties`):
+Si está en otra ruta o en Linux sin entorno gráfico (también configurable vía `descriptor.oda.ejecutable` y `descriptor.oda.prefijo` en `application.properties`):
 
 ```bash
 DESCRIPTOR_ODA_EJECUTABLE=/ruta/al/ODAFileConverter DESCRIPTOR_ODA_PREFIJO="xvfb-run -a" ./mvnw spring-boot:run
 ```
 
-## Tests
+### Tests y calidad
 
 ```bash
-./mvnw test
+./mvnw test            # Tests unitarios e integración (ODA real solo si está instalado)
+./mvnw verify          # Tests + ArchUnit + cobertura JaCoCo (mín. 80%) + chequeo de formato
+./mvnw spotless:apply  # Formatea el código con palantir-java-format
 ```
 
-El test con el ODA File Converter real corre solo si está instalado. En Linux sin pantalla: `ODA_PREFIJO="xvfb-run -a" ./mvnw test`.
+En Linux sin pantalla, para correr el test con ODA real: `ODA_PREFIJO="xvfb-run -a" ./mvnw test`.
 
-## Estructura del proyecto
+## Publicar una versión
 
+```bash
+git checkout main && git pull
+git tag v0.1.0
+git push origin v0.1.0
 ```
+
+GitHub Actions ejecuta el workflow `Instalador`, arma el `.zip` para Windows y lo publica en Releases. Para probarlo sin publicar versión: *Actions → Instalador → Run workflow*.
+
+## Arquitectura y documentación
+
+- **Stack:** Java 21, Spring Boot 4.2, Apache POI, HTML/CSS/JS, JUnit 5, AssertJ, MockMvc, ArchUnit y Maven ([justificación](docs/05-stack-tecnologico.md)).
+- **Documentación completa:** [`docs/`](docs/README.md) (visión, requerimientos, historias de usuario, arquitectura, reglas de negocio, ADRs, convenciones y plan de pruebas).
+
+```text
 descriptor-parcelas/
-├── docs/                   Documentación del proyecto
+├── docs/                   Documentación y ADRs
+├── instalador/             Scripts y recursos del paquete para Windows
 ├── src/
 │   ├── main/
-│   │   ├── java/           Código fuente (arquitectura hexagonal)
-│   │   │   ├── dominio/          Modelo y reglas de negocio, sin frameworks
-│   │   │   ├── aplicacion/       Casos de uso y puertos
-│   │   │   └── infraestructura/  Adaptadores: web, DXF, DWG, Word
+│   │   ├── java/           Arquitectura hexagonal (dominio, aplicacion, infraestructura)
 │   │   └── resources/      Configuración y frontend
 │   └── test/               Tests y planos de ejemplo
 ├── pom.xml
 └── README.md
 ```
 
-## Documentación
-
-La documentación completa está en la carpeta [`docs/`](docs/README.md): visión y alcance, requerimientos, historias de usuario, arquitectura, reglas de negocio, decisiones de arquitectura y plan de pruebas.
-
 ## Roadmap
 
 - [x] **Demo:** lectura de DXF, generación de la descripción y exportación a Word
-- [ ] **v1:** planos DWG, validaciones automáticas, planos con varios lotes e instalador para Windows
+- [x] **Planos DWG:** conversión automática vía ODA File Converter
+- [ ] **v1:** validaciones automáticas, planos con varios lotes e instalador para Windows (en curso)
 - [ ] **v2:** verificación de descripciones existentes
 
-Detalle en [docs/09-roadmap.md](docs/09-roadmap.md).
-
-## Contribuir
-
-1. Hacer un fork del repositorio.
-2. Crear una rama: `git checkout -b feature/nueva-funcionalidad`.
-3. Hacer commit de los cambios: `git commit -m "Agrega nueva funcionalidad"`.
-4. Subir la rama: `git push origin feature/nueva-funcionalidad`.
-5. Abrir un Pull Request.
-
-## Licencia
-
-Por definir.
+Detalle completo en [docs/09-roadmap.md](docs/09-roadmap.md).
 
 ## Autora
 
-**Chiara Madera**
-
-- GitHub: [@<usuario>](https://github.com/<usuario>)
-- LinkedIn: [<perfil>](https://www.linkedin.com/in/<perfil>)
+**Chiara Madera** — [GitHub](https://github.com/ChiaraMadera)
